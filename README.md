@@ -123,36 +123,6 @@ npx expo start
 
 Then open the app using Expo Go, an Android emulator, an iOS simulator, or the web option if your local setup supports it.
 
-## Proof of Concept Demo Flow
-
-Use this flow during evaluation:
-
-1. Open the app.
-2. Register with an email and password.
-3. Log in if email confirmation is enabled.
-4. Confirm that the dashboard shows the logged-in user's email.
-5. Create a task, for example:
-   - Title: `Finish lab worksheet`
-   - Module: `CS2030`
-   - Due date: `2026-06-01`
-6. Confirm that the task appears in the task list.
-7. Press refresh and confirm that the task is still shown.
-8. Log out.
-9. Log back in with the same account.
-10. Confirm that the previously created task is still shown.
-11. Delete the task.
-12. Confirm that the task disappears from the list.
-
-## Validation
-
-Run the TypeScript checker:
-
-```bash
-npm run typecheck
-```
-
-If dependencies are installed correctly, this verifies that the TypeScript code compiles without emitting build files.
-
 ## Current Features
 
 ### Authentication
@@ -181,15 +151,3 @@ After Milestone 1, the app can be extended with:
 - Analytics dashboard.
 - Personalised study insights.
 
-## Notes for GitHub
-
-Before pushing, make sure `.env` is not committed. This repository includes `.gitignore` entries for `.env` and `node_modules`.
-
-Useful Git workflow:
-
-```bash
-git status
-git add .
-git commit -m "Build Milestone 1 proof of concept"
-git push
-```
