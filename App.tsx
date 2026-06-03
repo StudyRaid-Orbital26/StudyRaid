@@ -22,6 +22,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -81,9 +82,20 @@ export default function App() {
 
   async function handleAuth() {
     const trimmedEmail = email.trim();
+    const trimmedUsername = username.trim();
 
-    if (!trimmedEmail || !password) {
-      setAuthMessage("Please enter both email and password.");
+    if (!trimmedEmail) {
+      setAuthMessage("Please enter an email.");
+      return;
+    }
+
+    if (!password) {
+      setAuthMessage("Please enter a password.");
+      return;
+    }
+
+    if (authMode === "register" && !trimmedUsername) {
+      setAuthMessage("Please enter a username.");
       return;
     }
 
@@ -103,9 +115,24 @@ export default function App() {
 
     if (result.error) {
       setAuthMessage(result.error.message);
-    } else if (authMode === "register" && !result.data.session) {
-      setAuthMessage("Registration successful. Check your email if confirmation is enabled, then log in.");
-      setAuthMode("login");
+    } else if (authMode === "register" && result.data.session) {
+      const { error: profileError } = await supabase.from("profiles").insert({
+        id: result.data.session.user.id,
+        username: trimmedUsername
+      });
+
+      if (profileError) {
+        await supabase.auth.signOut();
+        setAuthMessage(
+          profileError.code === "23505"
+            ? "That username is already taken. Please choose another."
+            : profileError.message
+        );
+      } else {
+        setAuthMessage("");
+        setPassword("");
+        setUsername("");
+      }
     } else {
       setAuthMessage("");
       setPassword("");
@@ -122,6 +149,7 @@ export default function App() {
     } else {
       setEmail("");
       setPassword("");
+      setUsername("");
       setTaskTitle("");
       setModuleCode("");
       setDueDate("");
@@ -229,8 +257,10 @@ export default function App() {
             onEmailChange={setEmail}
             onModeChange={setAuthMode}
             onPasswordChange={setPassword}
+            onUsernameChange={setUsername}
             onSubmit={handleAuth}
             password={password}
+            username={username}
           />
         )}
       </KeyboardAvoidingView>
