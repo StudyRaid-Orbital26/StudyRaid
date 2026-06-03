@@ -11,10 +11,12 @@ type AuthScreenProps = {
   mode: AuthMode;
   email: string;
   password: string;
+  username: string;
   loading: boolean;
   message: string;
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
+  onUsernameChange: (value: string) => void;
   onSubmit: () => void;
   onModeChange: (mode: AuthMode) => void;
 };
@@ -23,10 +25,12 @@ export function AuthScreen({
   mode,
   email,
   password,
+  username,
   loading,
   message,
   onEmailChange,
   onPasswordChange,
+  onUsernameChange,
   onSubmit,
   onModeChange
 }: AuthScreenProps) {
@@ -55,6 +59,16 @@ export function AuthScreen({
           placeholder="student@example.com"
           value={email}
         />
+
+        {!isLogin && (
+          <AppInput
+            autoCapitalize="none"
+            label="Username"
+            onChangeText={onUsernameChange}
+            placeholder="JohnDoe"
+            value={username}
+          />
+        )}
 
         <AppInput
           autoCapitalize="none"
