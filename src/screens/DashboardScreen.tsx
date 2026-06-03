@@ -7,7 +7,7 @@ import { TaskCard, type Task } from "../components/TaskCard";
 import { colors } from "../theme/colors";
 
 type DashboardScreenProps = {
-  email: string;
+  username: string;
   taskTitle: string;
   moduleCode: string;
   dueDate: string;
@@ -24,7 +24,7 @@ type DashboardScreenProps = {
 };
 
 export function DashboardScreen({
-  email,
+  username,
   taskTitle,
   moduleCode,
   dueDate,
@@ -48,28 +48,25 @@ export function DashboardScreen({
 
       <View style={styles.welcomeCard}>
         <Text style={styles.eyebrow}>Signed in</Text>
-        <Text style={styles.email}>{email}</Text>
-        <Text style={styles.welcomeText}>
-          Keep your academic tasks in one place and check that they persist after login.
-        </Text>
+        <Text style={styles.email}>{username}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Create academic task</Text>
+        <Text style={styles.cardTitle}>Create Task</Text>
         <Text style={styles.cardDescription}>
-          Add a task with a module and due date. It will be saved to Supabase under your account.
+          Add a task with a module and due date.
         </Text>
 
         <AppInput
-          label="Task title"
+          label="Title"
           onChangeText={onTaskTitleChange}
-          placeholder="Finish CS2030 lab"
+          placeholder="Finish CS2030 Lab"
           value={taskTitle}
         />
 
         <AppInput
           autoCapitalize="characters"
-          label="Module code"
+          label="Module Code"
           onChangeText={onModuleCodeChange}
           placeholder="CS2030"
           value={moduleCode}
@@ -77,7 +74,7 @@ export function DashboardScreen({
 
         <AppInput
           autoCapitalize="none"
-          label="Due date"
+          label="Due Date"
           onChangeText={onDueDateChange}
           placeholder="2026-06-01"
           value={dueDate}
@@ -88,13 +85,13 @@ export function DashboardScreen({
         <PrimaryButton
           loading={tasksLoading}
           onPress={onCreateTask}
-          title="Create task"
+          title="Create Task"
         />
       </View>
 
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={styles.cardTitle}>My tasks</Text>
+          <Text style={styles.cardTitle}>My Tasks</Text>
           <Text style={styles.taskCount}>{tasks.length} saved task{tasks.length === 1 ? "" : "s"}</Text>
         </View>
         <PrimaryButton onPress={onRefreshTasks} title="Refresh" variant="secondary" />
@@ -109,9 +106,9 @@ export function DashboardScreen({
 
       {!tasksLoading && tasks.length === 0 ? (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>No tasks yet</Text>
+          <Text style={styles.emptyTitle}>No pending tasks</Text>
           <Text style={styles.emptyText}>
-            Create your first task above. Then log out and back in to prove database persistence.
+            Good job on clearing all your tasks!
           </Text>
         </View>
       ) : null}

@@ -72,9 +72,19 @@ export default function App() {
     };
   }, []);
 
+  async function loadProfile(userId: string) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", userId)
+      .single();
+    if (data) setUsername(data.username);
+  }
+
   useEffect(() => {
     if (session) {
       void loadTasks();
+      void loadProfile(session.user.id);
     } else {
       setTasks([]);
     }
@@ -115,6 +125,7 @@ export default function App() {
 
     if (result.error) {
       setAuthMessage(result.error.message);
+
     } else if (authMode === "register" && result.data.session) {
       const { error: profileError } = await supabase.from("profiles").insert({
         id: result.data.session.user.id,
@@ -128,11 +139,13 @@ export default function App() {
             ? "That username is already taken. Please choose another."
             : profileError.message
         );
+        
       } else {
         setAuthMessage("");
         setPassword("");
         setUsername("");
       }
+
     } else {
       setAuthMessage("");
       setPassword("");
@@ -234,7 +247,7 @@ export default function App() {
         {session ? (
           <DashboardScreen
             dueDate={dueDate}
-            email={session.user.email ?? "Unknown user"}
+            username={username || (session.user.email ?? "Unknown user")}
             moduleCode={moduleCode}
             onCreateTask={createTask}
             onDeleteTask={deleteTask}
