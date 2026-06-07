@@ -6,13 +6,16 @@ import {
   Platform,
   SafeAreaView,
   StyleSheet,
-  Text
+  Text,
+  View,
+  Pressable
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "./lib/supabase";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
+import { FocusScreen } from "./src/screens/FocusScreen";
 import type { Task } from "./src/components/TaskCard";
 import { colors } from "./src/theme/colors";
 
@@ -32,6 +35,8 @@ export default function App() {
   const [dueDate, setDueDate] = useState("");
   const [taskMessage, setTaskMessage] = useState("");
   const [tasksLoading, setTasksLoading] = useState(false);
+
+  const [currentTab, setCurrentTab] = useState<"home" | "focus">("home");
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -229,6 +234,21 @@ export default function App() {
     setTasksLoading(false);
   }
 
+  //Focus Session
+  async function saveFocusSession(startTime: Date, elapsedSeconds: number, interrupted: boolean) {
+    if (!session?.user.id) {
+      return;
+    }
+
+    await supabase.from("focus_sessions").insert({
+      user_id: session.user.id,
+      duration_seconds: elapsedSeconds,
+      started_at: startTime.toISOString(),
+      ended_at: new Date().toISOString(),
+      interrupted
+    });
+  }
+
   if (initialising) {
     return (
       <SafeAreaView style={styles.centered}>
@@ -245,22 +265,39 @@ export default function App() {
         style={styles.keyboardView}
       >
         {session ? (
-          <DashboardScreen
-            dueDate={dueDate}
-            username={username || (session.user.email ?? "Unknown user")}
-            moduleCode={moduleCode}
-            onCreateTask={createTask}
-            onDeleteTask={deleteTask}
-            onDueDateChange={setDueDate}
-            onLogout={handleLogout}
-            onModuleCodeChange={setModuleCode}
-            onRefreshTasks={loadTasks}
-            onTaskTitleChange={setTaskTitle}
-            taskMessage={taskMessage}
-            taskTitle={taskTitle}
-            tasks={tasks}
-            tasksLoading={tasksLoading}
-          />
+          <>
+            {currentTab === "home" ? (
+              <DashboardScreen
+                dueDate={dueDate}
+                username={username || (session.user.email ?? "Unknown user")}
+                moduleCode={moduleCode}
+                onCreateTask={createTask}
+                onDeleteTask={deleteTask}
+                onDueDateChange={setDueDate}
+                onLogout={handleLogout}
+                onModuleCodeChange={setModuleCode}
+                onRefreshTasks={loadTasks}
+                onTaskTitleChange={setTaskTitle}
+                taskMessage={taskMessage}
+                taskTitle={taskTitle}
+                tasks={tasks}
+                tasksLoading={tasksLoading}
+              />
+            ) : (
+              <FocusScreen
+                onStart={() => {}}
+                onStop={saveFocusSession}
+              />
+            )}
+            <View>
+              <Pressable onPress={() => setCurrentTab("home")}>
+                <Text>Home</Text>
+              </Pressable>
+              <Pressable onPress={() => setCurrentTab("focus")}>
+                <Text>Focus</Text>
+              </Pressable>
+            </View>
+          </>
         ) : (
           <AuthScreen
             email={email}

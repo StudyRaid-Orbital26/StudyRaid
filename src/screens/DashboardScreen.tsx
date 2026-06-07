@@ -106,7 +106,7 @@ export function DashboardScreen({
 
       {!tasksLoading && tasks.length === 0 ? (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>No pending tasks</Text>
+          <Text style={styles.emptyTitle}>No Pending Tasks</Text>
           <Text style={styles.emptyText}>
             Good job on clearing all your tasks!
           </Text>
