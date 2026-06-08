@@ -289,12 +289,22 @@ export default function App() {
                 onStop={saveFocusSession}
               />
             )}
-            <View>
-              <Pressable onPress={() => setCurrentTab("home")}>
-                <Text>Home</Text>
+            <View style={styles.tabBar}>
+              <Pressable
+                onPress={() => setCurrentTab("home")}
+                style={[styles.tabItem, currentTab === "home" && styles.tabItemActive]}
+              >
+                <Text style={[styles.tabLabel, currentTab === "home" && styles.tabLabelActive]}>
+                  Home
+                </Text>
               </Pressable>
-              <Pressable onPress={() => setCurrentTab("focus")}>
-                <Text>Focus</Text>
+              <Pressable
+                onPress={() => setCurrentTab("focus")}
+                style={[styles.tabItem, currentTab === "focus" && styles.tabItemActive]}
+              >
+                <Text style={[styles.tabLabel, currentTab === "focus" && styles.tabLabelActive]}>
+                  Focus
+                </Text>
               </Pressable>
             </View>
           </>
@@ -337,5 +347,28 @@ const styles = StyleSheet.create({
     color: colors.navyMuted,
     fontSize: 15,
     fontWeight: "700"
+  },
+  tabBar: {
+    backgroundColor: colors.surface,
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    flexDirection: "row"
+  },
+  tabItem: {
+    alignItems: "center",
+    flex: 1,
+    paddingVertical: 12
+  },
+  tabItemActive: {
+    borderTopColor: colors.teal,
+    borderTopWidth: 2
+  },
+  tabLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "700"
+  },
+  tabLabelActive: {
+    color: colors.teal
   }
 });
