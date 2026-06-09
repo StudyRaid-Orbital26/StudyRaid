@@ -16,6 +16,17 @@
       "adaptiveIcon": {
         "backgroundColor": "#f8fafc"
       }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a6081e84-3ef6-465e-a636-9c5b6f473080"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a6081e84-3ef6-465e-a636-9c5b6f473080"
     }
   }
 }
