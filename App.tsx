@@ -14,6 +14,7 @@ import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "./lib/supabase";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
+import { AnalyticsScreen } from "./src/screens/AnalyticsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { FocusScreen } from "./src/screens/FocusScreen";
 import { colors } from "./src/theme/colors";
@@ -44,7 +45,7 @@ export default function App() {
   const [taskMessage, setTaskMessage] = useState("");
   const [tasksLoading, setTasksLoading] = useState(false);
 
-  const [currentTab, setCurrentTab] = useState<"home" | "focus">("home");
+  const [currentTab, setCurrentTab] = useState<"home" | "focus" | "analytics">("home");
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -371,18 +372,37 @@ export default function App() {
   }
 
   //Focus Session
-  async function saveFocusSession(startTime: Date, elapsedSeconds: number, interrupted: boolean) {
+  async function saveFocusSession(startTime: Date, elapsedSeconds: number, interrupted: boolean, task: Task | null) {
     if (!session?.user.id) {
       return;
     }
 
-    await supabase.from("focus_sessions").insert({
+    const actualMinutes = elapsedSeconds > 0 ? Math.max(1, Math.round(elapsedSeconds / 60)) : 0;
+    const enrichedSession = {
       user_id: session.user.id,
+      task_id: task?.id ?? null,
+      module_code: task?.module_code ?? null,
+      planned_minutes: task?.estimated_minutes ?? null,
+      actual_minutes: actualMinutes,
+      completed: !interrupted,
+      interruption_count: interrupted ? 1 : 0,
       duration_seconds: elapsedSeconds,
       started_at: startTime.toISOString(),
       ended_at: new Date().toISOString(),
       interrupted
-    });
+    };
+
+    const { error } = await supabase.from("focus_sessions").insert(enrichedSession);
+
+    if (error) {
+      await supabase.from("focus_sessions").insert({
+        user_id: session.user.id,
+        duration_seconds: elapsedSeconds,
+        started_at: startTime.toISOString(),
+        ended_at: enrichedSession.ended_at,
+        interrupted
+      });
+    }
   }
 
   if (initialising) {
@@ -409,6 +429,7 @@ export default function App() {
                 onCompleteTask={completeTask}
                 onDeleteTask={deleteTask}
                 onLogout={handleLogout}
+                onOpenAnalytics={() => setCurrentTab("analytics")}
                 onRefreshTasks={loadTasks}
                 onRescheduleTask={rescheduleTask}
                 onTaskFormChange={setTaskForm}
@@ -417,11 +438,14 @@ export default function App() {
                 tasks={tasks}
                 tasksLoading={tasksLoading}
               />
-            ) : (
+            ) : currentTab === "focus" ? (
               <FocusScreen
+                tasks={tasks}
                 onStart={() => {}}
                 onStop={saveFocusSession}
               />
+            ) : (
+              <AnalyticsScreen userId={session.user.id} />
             )}
             <View style={styles.tabBar}>
               <Pressable
@@ -438,6 +462,14 @@ export default function App() {
               >
                 <Text style={[styles.tabLabel, currentTab === "focus" && styles.tabLabelActive]}>
                   Focus
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setCurrentTab("analytics")}
+                style={[styles.tabItem, currentTab === "analytics" && styles.tabItemActive]}
+              >
+                <Text style={[styles.tabLabel, currentTab === "analytics" && styles.tabLabelActive]}>
+                  Analytics
                 </Text>
               </Pressable>
             </View>

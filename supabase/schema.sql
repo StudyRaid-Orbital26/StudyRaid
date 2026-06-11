@@ -110,12 +110,80 @@ check (rescheduled_count >= 0);
 create table if not exists public.focus_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  task_id uuid references public.tasks(id) on delete set null,
+  module_code text,
+  planned_minutes integer,
+  actual_minutes integer,
+  completed boolean not null default true,
+  interruption_count integer not null default 0,
   duration_seconds integer not null,
   started_at timestamptz not null,
   ended_at timestamptz,
   interrupted boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.focus_sessions
+add column if not exists task_id uuid references public.tasks(id) on delete set null;
+
+alter table public.focus_sessions
+add column if not exists module_code text;
+
+alter table public.focus_sessions
+add column if not exists planned_minutes integer;
+
+alter table public.focus_sessions
+add column if not exists actual_minutes integer;
+
+alter table public.focus_sessions
+add column if not exists completed boolean not null default true;
+
+alter table public.focus_sessions
+add column if not exists interruption_count integer not null default 0;
+
+update public.focus_sessions
+set
+  actual_minutes = coalesce(actual_minutes, greatest(0, round(duration_seconds / 60.0)::integer)),
+  completed = coalesce(completed, not interrupted),
+  interruption_count = coalesce(interruption_count, case when interrupted then 1 else 0 end)
+where
+  actual_minutes is null
+  or completed is null
+  or interruption_count is null;
+
+alter table public.focus_sessions
+drop constraint if exists focus_sessions_duration_seconds_check;
+
+alter table public.focus_sessions
+add constraint focus_sessions_duration_seconds_check
+check (duration_seconds >= 0);
+
+alter table public.focus_sessions
+drop constraint if exists focus_sessions_planned_minutes_check;
+
+alter table public.focus_sessions
+add constraint focus_sessions_planned_minutes_check
+check (planned_minutes is null or planned_minutes > 0);
+
+alter table public.focus_sessions
+drop constraint if exists focus_sessions_actual_minutes_check;
+
+alter table public.focus_sessions
+add constraint focus_sessions_actual_minutes_check
+check (actual_minutes is null or actual_minutes >= 0);
+
+alter table public.focus_sessions
+drop constraint if exists focus_sessions_interruption_count_check;
+
+alter table public.focus_sessions
+add constraint focus_sessions_interruption_count_check
+check (interruption_count >= 0);
+
+create index if not exists focus_sessions_user_started_at_idx
+on public.focus_sessions (user_id, started_at desc);
+
+create index if not exists focus_sessions_user_module_idx
+on public.focus_sessions (user_id, module_code);
 
 alter table public.profiles enable row level security;
 alter table public.tasks enable row level security;
@@ -219,4 +287,15 @@ drop policy if exists "Users can create their own focus sessions" on public.focu
 create policy "Users can create their own focus sessions"
 on public.focus_sessions
 for insert
-with check (auth.uid() = user_id);
+with check (
+  auth.uid() = user_id
+  and (
+    task_id is null
+    or exists (
+      select 1
+      from public.tasks
+      where tasks.id = focus_sessions.task_id
+        and tasks.user_id = auth.uid()
+    )
+  )
+);
