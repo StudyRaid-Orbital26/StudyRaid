@@ -125,35 +125,29 @@ export default function App() {
           })
         : await supabase.auth.signUp({
             email: trimmedEmail,
-            password
+            password,
+            options: {
+              data: {
+                username: trimmedUsername
+              }
+            }
           });
 
     if (result.error) {
       setAuthMessage(result.error.message);
 
-    } else if (authMode === "register" && result.data.session) {
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: result.data.session.user.id,
-        username: trimmedUsername
-      });
-
-      if (profileError) {
-        await supabase.auth.signOut();
-        setAuthMessage(
-          profileError.code === "23505"
-            ? "That username is already taken. Please choose another."
-            : profileError.message
-        );
-        
-      } else {
-        setAuthMessage("");
-        setPassword("");
-        setUsername("");
-      }
+    } else if (authMode === "register" && !result.data.session) {
+      setAuthMessage("Account created. Please check your email to confirm your account, then log in.");
+      setAuthMode("login");
+      setPassword("");
+      setUsername("");
 
     } else {
       setAuthMessage("");
       setPassword("");
+      if (authMode === "register") {
+        setUsername("");
+      }
     }
 
     setAuthLoading(false);

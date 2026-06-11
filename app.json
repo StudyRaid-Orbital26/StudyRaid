@@ -13,20 +13,22 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.allahgek.studyraid",
       "adaptiveIcon": {
         "backgroundColor": "#f8fafc"
-      }
-    },
-    "extra": {
-      "eas": {
-        "projectId": "a6081e84-3ef6-465e-a636-9c5b6f473080"
       }
     },
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/a6081e84-3ef6-465e-a636-9c5b6f473080"
-    }
+      "url": "https://u.expo.dev/8d185201-3530-4726-82c3-ddcd0789bbb6"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "8d185201-3530-4726-82c3-ddcd0789bbb6"
+      }
+    },
+    "owner": "allahgek"
   }
 }
