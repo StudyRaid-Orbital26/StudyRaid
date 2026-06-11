@@ -1,44 +1,68 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AppInput } from "../components/AppInput";
 import { AppLogo } from "../components/AppLogo";
 import { PrimaryButton } from "../components/PrimaryButton";
-import { TaskCard, type Task } from "../components/TaskCard";
+import { RecommendedTaskCard } from "../components/RecommendedTaskCard";
+import { TaskCard } from "../components/TaskCard";
+import { TaskForm } from "../components/TaskForm";
 import { colors } from "../theme/colors";
+import type { Task, TaskFormValues, TaskStatus } from "../types/task";
+import { getRecommendedTask, rankTasks } from "../utils/taskRanking";
+
+type StatusFilter = "all" | TaskStatus;
 
 type DashboardScreenProps = {
   username: string;
-  taskTitle: string;
-  moduleCode: string;
-  dueDate: string;
+  taskForm: TaskFormValues;
   tasks: Task[];
   tasksLoading: boolean;
   taskMessage: string;
-  onTaskTitleChange: (value: string) => void;
-  onModuleCodeChange: (value: string) => void;
-  onDueDateChange: (value: string) => void;
+  onTaskFormChange: (values: TaskFormValues) => void;
   onCreateTask: () => void;
   onRefreshTasks: () => void;
+  onCompleteTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
+  onRescheduleTask: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
   onLogout: () => void;
 };
 
+const statusFilters: StatusFilter[] = ["all", "pending", "overdue", "completed"];
+
 export function DashboardScreen({
   username,
-  taskTitle,
-  moduleCode,
-  dueDate,
+  taskForm,
   tasks,
   tasksLoading,
   taskMessage,
-  onTaskTitleChange,
-  onModuleCodeChange,
-  onDueDateChange,
+  onTaskFormChange,
   onCreateTask,
   onRefreshTasks,
+  onCompleteTask,
   onDeleteTask,
+  onRescheduleTask,
   onLogout
 }: DashboardScreenProps) {
+  const [moduleFilter, setModuleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  const rankedTasks = useMemo(() => rankTasks(tasks), [tasks]);
+  const recommendedTask = useMemo(() => getRecommendedTask(tasks), [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    const normalizedModule = moduleFilter.trim().toUpperCase();
+
+    return rankedTasks.filter((task) => {
+      const matchesModule = normalizedModule
+        ? task.module_code.toUpperCase().includes(normalizedModule)
+        : true;
+      const matchesStatus = statusFilter === "all" ? true : task.status === statusFilter;
+
+      return matchesModule && matchesStatus;
+    });
+  }, [moduleFilter, rankedTasks, statusFilter]);
+
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
@@ -51,50 +75,53 @@ export function DashboardScreen({
         <Text style={styles.email}>{username}</Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Create Task</Text>
-        <Text style={styles.cardDescription}>
-          Add a task with a module and due date.
-        </Text>
+      <RecommendedTaskCard task={recommendedTask} />
 
-        <AppInput
-          label="Title"
-          onChangeText={onTaskTitleChange}
-          placeholder="Finish CS2030 Lab"
-          value={taskTitle}
-        />
-
-        <AppInput
-          autoCapitalize="characters"
-          label="Module Code"
-          onChangeText={onModuleCodeChange}
-          placeholder="CS2030"
-          value={moduleCode}
-        />
-
-        <AppInput
-          autoCapitalize="none"
-          label="Due Date"
-          onChangeText={onDueDateChange}
-          placeholder="2026-06-01"
-          value={dueDate}
-        />
-
-        {taskMessage ? <Text style={styles.message}>{taskMessage}</Text> : null}
-
-        <PrimaryButton
-          loading={tasksLoading}
-          onPress={onCreateTask}
-          title="Create Task"
-        />
-      </View>
+      <TaskForm
+        loading={tasksLoading}
+        message={taskMessage}
+        onChange={onTaskFormChange}
+        onSubmit={onCreateTask}
+        values={taskForm}
+      />
 
       <View style={styles.sectionHeader}>
-        <View>
-          <Text style={styles.cardTitle}>My Tasks</Text>
-          <Text style={styles.taskCount}>{tasks.length} saved task{tasks.length === 1 ? "" : "s"}</Text>
+        <View style={styles.sectionTitleBlock}>
+          <Text style={styles.cardTitle}>Tasks Ranked by Recommendation</Text>
+          <Text style={styles.taskCount}>
+            {filteredTasks.length} shown - {tasks.length} saved
+          </Text>
         </View>
         <PrimaryButton onPress={onRefreshTasks} title="Refresh" variant="secondary" />
+      </View>
+
+      <View style={styles.filterPanel}>
+        <AppInput
+          autoCapitalize="characters"
+          label="Filter by Module"
+          onChangeText={setModuleFilter}
+          placeholder="CS2030"
+          value={moduleFilter}
+        />
+
+        <Text style={styles.filterLabel}>Status</Text>
+        <View style={styles.statusRow}>
+          {statusFilters.map((status) => {
+            const selected = statusFilter === status;
+
+            return (
+              <Pressable
+                key={status}
+                onPress={() => setStatusFilter(status)}
+                style={[styles.statusOption, selected && styles.statusOptionSelected]}
+              >
+                <Text style={[styles.statusOptionText, selected && styles.statusOptionTextSelected]}>
+                  {status}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {tasksLoading ? (
@@ -106,16 +133,32 @@ export function DashboardScreen({
 
       {!tasksLoading && tasks.length === 0 ? (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>No Pending Tasks</Text>
+          <Text style={styles.emptyTitle}>No Tasks Yet</Text>
           <Text style={styles.emptyText}>
-            Good job on clearing all your tasks!
+            Add your next assignment, reading, or project deadline to start planning.
+          </Text>
+        </View>
+      ) : null}
+
+      {!tasksLoading && tasks.length > 0 && filteredTasks.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>No Matching Tasks</Text>
+          <Text style={styles.emptyText}>
+            Try clearing the module filter or switching the status filter.
           </Text>
         </View>
       ) : null}
 
       <View style={styles.taskList}>
-        {tasks.map((task) => (
-          <TaskCard key={task.id} onDelete={onDeleteTask} task={task} />
+        {filteredTasks.map((task, index) => (
+          <TaskCard
+            key={task.id}
+            onComplete={onCompleteTask}
+            onDelete={onDeleteTask}
+            onReschedule={onRescheduleTask}
+            rank={index + 1}
+            task={task}
+          />
         ))}
       </View>
     </ScrollView>
@@ -134,13 +177,15 @@ const styles = StyleSheet.create({
     marginBottom: 18
   },
   welcomeCard: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderRadius: 8,
+    borderWidth: 1,
     marginBottom: 16,
-    padding: 18
+    padding: 14
   },
   eyebrow: {
-    color: colors.gold,
+    color: colors.tealDark,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0,
@@ -148,57 +193,69 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   email: {
-    color: "#ffffff",
-    fontSize: 19,
+    color: colors.text,
+    fontSize: 17,
     fontWeight: "800"
-  },
-  welcomeText: {
-    color: "#dbeafe",
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 8
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 20,
-    padding: 18
   },
   cardTitle: {
     color: colors.text,
     fontSize: 20,
     fontWeight: "800"
   },
-  cardDescription: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 16,
-    marginTop: 6
-  },
-  message: {
-    backgroundColor: colors.surfaceSoft,
-    borderColor: colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
-    color: colors.navy,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 14,
-    padding: 10
-  },
   sectionHeader: {
     alignItems: "center",
     flexDirection: "row",
+    gap: 12,
     justifyContent: "space-between",
     marginBottom: 12
+  },
+  sectionTitleBlock: {
+    flex: 1
   },
   taskCount: {
     color: colors.textMuted,
     fontSize: 13,
     marginTop: 3
+  },
+  filterPanel: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 14
+  },
+  filterLabel: {
+    color: colors.navyMuted,
+    fontSize: 13,
+    fontWeight: "700",
+    marginBottom: 7
+  },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  statusOption: {
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10
+  },
+  statusOptionSelected: {
+    backgroundColor: colors.teal,
+    borderColor: colors.teal
+  },
+  statusOptionText: {
+    color: colors.navy,
+    fontSize: 13,
+    fontWeight: "800",
+    textTransform: "capitalize"
+  },
+  statusOptionTextSelected: {
+    color: "#ffffff"
   },
   loadingBox: {
     alignItems: "center",

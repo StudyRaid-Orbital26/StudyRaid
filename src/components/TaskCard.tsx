@@ -1,42 +1,176 @@
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
+import type { RankedTask } from "../utils/taskRanking";
+import { formatDeadline } from "../utils/taskRanking";
+import { AppInput } from "./AppInput";
 import { PrimaryButton } from "./PrimaryButton";
 
-export type Task = {
-  id: string;
-  title: string;
-  module_code: string | null;
-  due_at: string | null;
-  status: string;
-  created_at: string;
-};
-
 type TaskCardProps = {
-  task: Task;
+  task: RankedTask;
+  onComplete: (taskId: string) => void;
   onDelete: (taskId: string) => void;
+  onReschedule: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
+  rank: number;
 };
 
-export function TaskCard({ task, onDelete }: TaskCardProps) {
+function formatDuration(minutes: number) {
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return remainingMinutes === 0 ? `${hours} hr` : `${hours} hr ${remainingMinutes} min`;
+}
+
+function getDateInputValue(deadlineAt: string) {
+  const deadline = new Date(deadlineAt);
+  const year = deadline.getFullYear();
+  const month = `${deadline.getMonth() + 1}`.padStart(2, "0");
+  const day = `${deadline.getDate()}`.padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function getTimeInputValue(deadlineAt: string) {
+  const deadline = new Date(deadlineAt);
+  const hours = `${deadline.getHours()}`.padStart(2, "0");
+  const minutes = `${deadline.getMinutes()}`.padStart(2, "0");
+
+  return `${hours}:${minutes}`;
+}
+
+export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: TaskCardProps) {
+  const completed = task.status === "completed";
+  const overdue = task.status === "overdue";
+  const [rescheduling, setRescheduling] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState(getDateInputValue(task.deadline_at));
+  const [rescheduleTime, setRescheduleTime] = useState(getTimeInputValue(task.deadline_at));
+
+  function handleStartReschedule() {
+    setRescheduleDate(getDateInputValue(task.deadline_at));
+    setRescheduleTime(getTimeInputValue(task.deadline_at));
+    setRescheduling(true);
+  }
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, overdue && styles.overdueCard, completed && styles.completedCard]}>
       <View style={styles.topRow}>
+        <View style={styles.rankBadge}>
+          <Text style={styles.rankText}>#{rank}</Text>
+        </View>
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{task.title}</Text>
-          <Text style={styles.meta}>
-            {task.module_code || "No module"} {task.due_at ? `- Due ${task.due_at}` : "- No due date"}
-          </Text>
+          <Text style={styles.module}>{task.module_code}</Text>
         </View>
-        <View style={styles.statusPill}>
-          <Text style={styles.statusText}>{task.status}</Text>
+        <View style={[styles.statusPill, overdue && styles.overduePill, completed && styles.completedPill]}>
+          <Text style={[styles.statusText, overdue && styles.overdueText]}>
+            {task.status}
+          </Text>
         </View>
       </View>
 
-      <PrimaryButton
-        onPress={() => onDelete(task.id)}
-        title="Delete task"
-        variant="danger"
-      />
+      <View style={styles.detailGrid}>
+        <View style={styles.detailItem}>
+          <Text style={styles.detailLabel}>Deadline</Text>
+          <Text style={styles.detailValue}>{formatDeadline(task.deadline_at)}</Text>
+        </View>
+        <View style={styles.detailItem}>
+          <Text style={styles.detailLabel}>Remaining</Text>
+          <Text style={[styles.detailValue, overdue && styles.overdueText]}>{task.timeRemainingLabel}</Text>
+        </View>
+        <View style={styles.detailItem}>
+          <Text style={styles.detailLabel}>Duration</Text>
+          <Text style={styles.detailValue}>{formatDuration(task.estimated_minutes)}</Text>
+        </View>
+        <View style={styles.detailItem}>
+          <Text style={styles.detailLabel}>Score</Text>
+          <Text style={styles.detailValue}>{Math.round(task.recommendationScore)}</Text>
+        </View>
+      </View>
+
+      <View style={styles.badgeRow}>
+        <View style={[styles.badge, styles.priorityBadge]}>
+          <Text style={styles.badgeText}>{task.priority}</Text>
+        </View>
+        {task.rescheduled_count > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>Rescheduled {task.rescheduled_count}x</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {task.recommendationReason ? (
+        <Text style={styles.reason}>{task.recommendationReason}</Text>
+      ) : null}
+
+      {overdue && rescheduling ? (
+        <View style={styles.reschedulePanel}>
+          <Text style={styles.rescheduleTitle}>Choose New Deadline</Text>
+          <View style={styles.rescheduleRow}>
+            <AppInput
+              autoCapitalize="none"
+              containerStyle={styles.rescheduleField}
+              label="Date"
+              onChangeText={setRescheduleDate}
+              placeholder="2026-06-20"
+              value={rescheduleDate}
+            />
+            <AppInput
+              autoCapitalize="none"
+              containerStyle={styles.rescheduleField}
+              label="Time"
+              onChangeText={setRescheduleTime}
+              placeholder="23:59"
+              value={rescheduleTime}
+            />
+          </View>
+          <View style={styles.actions}>
+            <PrimaryButton
+              onPress={() => onReschedule(task.id, rescheduleDate, rescheduleTime)}
+              style={styles.actionButton}
+              title="Save Deadline"
+              variant="secondary"
+            />
+            <PrimaryButton
+              onPress={() => setRescheduling(false)}
+              style={styles.actionButton}
+              title="Cancel"
+              variant="secondary"
+            />
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.actions}>
+        {!completed ? (
+          <PrimaryButton
+            onPress={() => onComplete(task.id)}
+            style={styles.actionButton}
+            title="Complete"
+            variant="secondary"
+          />
+        ) : null}
+
+        {overdue ? (
+          <PrimaryButton
+            onPress={handleStartReschedule}
+            style={styles.actionButton}
+            title={rescheduling ? "Change Deadline" : "Reschedule"}
+            variant="secondary"
+          />
+        ) : null}
+
+        <PrimaryButton
+          onPress={() => onDelete(task.id)}
+          style={styles.actionButton}
+          title="Delete"
+          variant="danger"
+        />
+      </View>
     </View>
   );
 }
@@ -50,6 +184,12 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14
   },
+  overdueCard: {
+    borderColor: colors.danger
+  },
+  completedCard: {
+    opacity: 0.74
+  },
   topRow: {
     alignItems: "flex-start",
     flexDirection: "row",
@@ -59,27 +199,134 @@ const styles = StyleSheet.create({
   titleBlock: {
     flex: 1
   },
+  rankBadge: {
+    alignItems: "center",
+    backgroundColor: colors.teal,
+    borderRadius: 8,
+    justifyContent: "center",
+    minWidth: 42,
+    paddingHorizontal: 10,
+    paddingVertical: 7
+  },
+  rankText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "900"
+  },
   title: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "800",
-    lineHeight: 21
+    lineHeight: 22
   },
-  meta: {
+  module: {
     color: colors.textMuted,
-    fontSize: 14,
-    marginTop: 5
+    fontSize: 13,
+    fontWeight: "800",
+    marginTop: 4
   },
   statusPill: {
-    backgroundColor: colors.successSoft,
-    borderRadius: 999,
+    backgroundColor: colors.surfaceSoft,
+    borderRadius: 8,
     paddingHorizontal: 10,
-    paddingVertical: 5
+    paddingVertical: 6
+  },
+  overduePill: {
+    backgroundColor: colors.dangerSoft
+  },
+  completedPill: {
+    backgroundColor: colors.successSoft
   },
   statusText: {
-    color: colors.success,
+    color: colors.navy,
     fontSize: 12,
     fontWeight: "800",
     textTransform: "capitalize"
+  },
+  overdueText: {
+    color: colors.danger
+  },
+  detailGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  detailItem: {
+    backgroundColor: "#f8fbfd",
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexBasis: "48%",
+    flexGrow: 1,
+    padding: 10
+  },
+  detailLabel: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "800",
+    marginBottom: 4,
+    textTransform: "uppercase"
+  },
+  detailValue: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+    lineHeight: 18
+  },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  badge: {
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6
+  },
+  priorityBadge: {
+    backgroundColor: colors.goldSoft,
+    borderColor: colors.gold
+  },
+  badgeText: {
+    color: colors.navy,
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "capitalize"
+  },
+  reason: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18
+  },
+  reschedulePanel: {
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 12
+  },
+  rescheduleTitle: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: "800",
+    marginBottom: 10
+  },
+  rescheduleRow: {
+    flexDirection: "row",
+    gap: 10
+  },
+  rescheduleField: {
+    flex: 1
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  actionButton: {
+    flexGrow: 1
   }
 });

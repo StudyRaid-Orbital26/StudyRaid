@@ -7,6 +7,7 @@ export const colors = {
   teal: "#0f9da8",
   tealDark: "#08727d",
   gold: "#f4b740",
+  goldSoft: "#fff4d6",
   border: "#d9e4ef",
   borderStrong: "#bfd0e1",
   text: "#0f172a",

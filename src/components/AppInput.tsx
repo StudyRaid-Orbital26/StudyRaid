@@ -1,14 +1,15 @@
-import { Text, TextInput, type TextInputProps, StyleSheet, View } from "react-native";
+import { Text, TextInput, type TextInputProps, type ViewStyle, StyleSheet, View } from "react-native";
 
 import { colors } from "../theme/colors";
 
 type AppInputProps = TextInputProps & {
+  containerStyle?: ViewStyle;
   label: string;
 };
 
-export function AppInput({ label, style, ...props }: AppInputProps) {
+export function AppInput({ containerStyle, label, style, ...props }: AppInputProps) {
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, containerStyle]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         placeholderTextColor="#94a3b8"

@@ -10,11 +10,102 @@ create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
-  module_code text,
-  due_at date,
+  module_code text not null,
+  deadline_at timestamptz not null,
+  estimated_minutes integer not null,
+  priority text not null default 'medium',
   status text not null default 'pending',
+  completed_at timestamptz,
+  rescheduled_count integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.tasks
+add column if not exists module_code text;
+
+alter table public.tasks
+add column if not exists deadline_at timestamptz;
+
+alter table public.tasks
+add column if not exists estimated_minutes integer;
+
+alter table public.tasks
+add column if not exists priority text not null default 'medium';
+
+alter table public.tasks
+add column if not exists completed_at timestamptz;
+
+alter table public.tasks
+add column if not exists rescheduled_count integer not null default 0;
+
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'tasks'
+      and column_name = 'due_at'
+  ) then
+    execute 'update public.tasks set deadline_at = due_at::timestamptz where deadline_at is null and due_at is not null';
+  end if;
+end $$;
+
+update public.tasks
+set
+  module_code = coalesce(nullif(trim(module_code), ''), 'GENERAL'),
+  deadline_at = coalesce(deadline_at, created_at),
+  estimated_minutes = coalesce(estimated_minutes, 60),
+  priority = coalesce(nullif(priority, ''), 'medium'),
+  status = case
+    when status = 'completed' then 'completed'
+    when coalesce(deadline_at, created_at) < now() then 'overdue'
+    else 'pending'
+  end,
+  rescheduled_count = coalesce(rescheduled_count, 0)
+where
+  module_code is null
+  or nullif(trim(module_code), '') is null
+  or deadline_at is null
+  or estimated_minutes is null
+  or priority is null
+  or priority = ''
+  or rescheduled_count is null
+  or (status <> 'completed' and coalesce(deadline_at, created_at) < now() and status <> 'overdue')
+  or (status <> 'completed' and coalesce(deadline_at, created_at) >= now() and status <> 'pending');
+
+alter table public.tasks
+alter column module_code set not null,
+alter column deadline_at set not null,
+alter column estimated_minutes set not null;
+
+alter table public.tasks
+drop constraint if exists tasks_priority_check;
+
+alter table public.tasks
+add constraint tasks_priority_check
+check (priority in ('low', 'medium', 'high', 'urgent'));
+
+alter table public.tasks
+drop constraint if exists tasks_status_check;
+
+alter table public.tasks
+add constraint tasks_status_check
+check (status in ('pending', 'completed', 'overdue'));
+
+alter table public.tasks
+drop constraint if exists tasks_estimated_minutes_check;
+
+alter table public.tasks
+add constraint tasks_estimated_minutes_check
+check (estimated_minutes > 0);
+
+alter table public.tasks
+drop constraint if exists tasks_rescheduled_count_check;
+
+alter table public.tasks
+add constraint tasks_rescheduled_count_check
+check (rescheduled_count >= 0);
 
 create table if not exists public.focus_sessions (
   id uuid primary key default gen_random_uuid(),
