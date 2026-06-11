@@ -26,6 +26,7 @@ type DashboardScreenProps = {
   onDeleteTask: (taskId: string) => void;
   onRescheduleTask: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
   onLogout: () => void;
+  onOpenAnalytics: () => void;
 };
 
 const statusFilters: StatusFilter[] = ["all", "pending", "overdue", "completed"];
@@ -42,7 +43,8 @@ export function DashboardScreen({
   onCompleteTask,
   onDeleteTask,
   onRescheduleTask,
-  onLogout
+  onLogout,
+  onOpenAnalytics
 }: DashboardScreenProps) {
   const [moduleFilter, setModuleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -73,6 +75,7 @@ export function DashboardScreen({
       <View style={styles.welcomeCard}>
         <Text style={styles.eyebrow}>Signed in</Text>
         <Text style={styles.email}>{username}</Text>
+        <PrimaryButton onPress={onOpenAnalytics} title="View Analytics" variant="secondary" style={styles.analyticsButton} />
       </View>
 
       <RecommendedTaskCard task={recommendedTask} />
@@ -196,6 +199,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     fontWeight: "800"
+  },
+  analyticsButton: {
+    marginTop: 12
   },
   cardTitle: {
     color: colors.text,
