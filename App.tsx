@@ -16,8 +16,18 @@ import { supabase } from "./lib/supabase";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { FocusScreen } from "./src/screens/FocusScreen";
-import type { Task } from "./src/components/TaskCard";
 import { colors } from "./src/theme/colors";
+import type { Task, TaskFormValues } from "./src/types/task";
+import { getEffectiveTaskStatus } from "./src/utils/taskRanking";
+
+const initialTaskForm: TaskFormValues = {
+  title: "",
+  moduleCode: "",
+  deadlineDate: "",
+  deadlineTime: "23:59",
+  estimatedMinutes: "",
+  priority: "medium"
+};
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -30,9 +40,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [taskTitle, setTaskTitle] = useState("");
-  const [moduleCode, setModuleCode] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  const [taskForm, setTaskForm] = useState<TaskFormValues>(initialTaskForm);
   const [taskMessage, setTaskMessage] = useState("");
   const [tasksLoading, setTasksLoading] = useState(false);
 
@@ -49,14 +57,33 @@ export default function App() {
 
     const { data, error } = await supabase
       .from("tasks")
-      .select("id, title, module_code, due_at, status, created_at")
+      .select("id, user_id, title, module_code, deadline_at, estimated_minutes, priority, status, created_at, completed_at, rescheduled_count")
       .eq("user_id", session.user.id)
-      .order("created_at", { ascending: false });
+      .order("deadline_at", { ascending: true });
 
     if (error) {
       setTaskMessage(error.message);
     } else {
-      setTasks((data ?? []) as Task[]);
+      const loadedTasks = (data ?? []) as Task[];
+      const now = new Date();
+      const overdueIds = loadedTasks
+        .filter((task) => task.status === "pending" && getEffectiveTaskStatus(task, now) === "overdue")
+        .map((task) => task.id);
+
+      if (overdueIds.length > 0) {
+        await supabase
+          .from("tasks")
+          .update({ status: "overdue" })
+          .eq("user_id", session.user.id)
+          .in("id", overdueIds);
+      }
+
+      setTasks(
+        loadedTasks.map((task) => ({
+          ...task,
+          status: getEffectiveTaskStatus(task, now)
+        }))
+      );
     }
 
     setTasksLoading(false);
@@ -162,11 +189,47 @@ export default function App() {
       setEmail("");
       setPassword("");
       setUsername("");
-      setTaskTitle("");
-      setModuleCode("");
-      setDueDate("");
+      setTaskForm(initialTaskForm);
       setTaskMessage("");
     }
+  }
+
+  function parseEstimatedMinutes(value: string) {
+    const trimmed = value.trim().toLowerCase();
+    const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)?$/);
+
+    if (!match) return Number.NaN;
+
+    const amount = Number(match[1]);
+    const unit = match[2];
+
+    if (!Number.isFinite(amount) || amount <= 0) return Number.NaN;
+    if (unit && ["h", "hr", "hrs", "hour", "hours"].includes(unit)) {
+      return Math.round(amount * 60);
+    }
+
+    return Math.round(amount);
+  }
+
+  function buildDeadlineIso(dateValue: string, timeValue: string) {
+    const trimmedDate = dateValue.trim();
+    const trimmedTime = timeValue.trim();
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+      return null;
+    }
+
+    if (!/^\d{2}:\d{2}$/.test(trimmedTime)) {
+      return null;
+    }
+
+    const deadline = new Date(`${trimmedDate}T${trimmedTime}:00`);
+
+    if (Number.isNaN(deadline.getTime())) {
+      return null;
+    }
+
+    return deadline.toISOString();
   }
 
   async function createTask() {
@@ -175,17 +238,28 @@ export default function App() {
       return;
     }
 
-    const trimmedTitle = taskTitle.trim();
-    const trimmedModule = moduleCode.trim().toUpperCase();
-    const trimmedDueDate = dueDate.trim();
+    const trimmedTitle = taskForm.title.trim();
+    const trimmedModule = taskForm.moduleCode.trim().toUpperCase();
+    const estimatedMinutes = parseEstimatedMinutes(taskForm.estimatedMinutes);
+    const deadlineAt = buildDeadlineIso(taskForm.deadlineDate, taskForm.deadlineTime);
 
     if (!trimmedTitle) {
       setTaskMessage("Please enter a task title.");
       return;
     }
 
-    if (trimmedDueDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedDueDate)) {
-      setTaskMessage("Use the due date format YYYY-MM-DD, for example 2026-06-01.");
+    if (!trimmedModule) {
+      setTaskMessage("Please enter a module code.");
+      return;
+    }
+
+    if (!deadlineAt) {
+      setTaskMessage("Use deadline date YYYY-MM-DD and time HH:MM, for example 2026-06-15 and 23:59.");
+      return;
+    }
+
+    if (!Number.isFinite(estimatedMinutes) || estimatedMinutes <= 0) {
+      setTaskMessage("Estimated duration must be positive, for example 90 or 2h.");
       return;
     }
 
@@ -195,17 +269,41 @@ export default function App() {
     const { error } = await supabase.from("tasks").insert({
       user_id: session.user.id,
       title: trimmedTitle,
-      module_code: trimmedModule || null,
-      due_at: trimmedDueDate || null
+      module_code: trimmedModule,
+      deadline_at: deadlineAt,
+      estimated_minutes: estimatedMinutes,
+      priority: taskForm.priority,
+      status: new Date(deadlineAt).getTime() < Date.now() ? "overdue" : "pending"
     });
 
     if (error) {
       setTaskMessage(error.message);
     } else {
-      setTaskTitle("");
-      setModuleCode("");
-      setDueDate("");
+      setTaskForm(initialTaskForm);
       setTaskMessage("Task created.");
+      await loadTasks();
+    }
+
+    setTasksLoading(false);
+  }
+
+  async function completeTask(taskId: string) {
+    setTasksLoading(true);
+    setTaskMessage("");
+
+    const { error } = await supabase
+      .from("tasks")
+      .update({
+        completed_at: new Date().toISOString(),
+        status: "completed"
+      })
+      .eq("id", taskId)
+      .eq("user_id", session?.user.id);
+
+    if (error) {
+      setTaskMessage(error.message);
+    } else {
+      setTaskMessage("Task marked as completed.");
       await loadTasks();
     }
 
@@ -216,12 +314,56 @@ export default function App() {
     setTasksLoading(true);
     setTaskMessage("");
 
-    const { error } = await supabase.from("tasks").delete().eq("id", taskId);
+    const { error } = await supabase
+      .from("tasks")
+      .delete()
+      .eq("id", taskId)
+      .eq("user_id", session?.user.id);
 
     if (error) {
       setTaskMessage(error.message);
     } else {
       setTaskMessage("Task deleted.");
+      await loadTasks();
+    }
+
+    setTasksLoading(false);
+  }
+
+  async function rescheduleTask(taskId: string, deadlineDate: string, deadlineTime: string) {
+    const task = tasks.find((item) => item.id === taskId);
+
+    if (!task) {
+      setTaskMessage("Task not found.");
+      return;
+    }
+
+    const nextDeadline = buildDeadlineIso(deadlineDate, deadlineTime);
+
+    if (!nextDeadline) {
+      setTaskMessage("Use reschedule date YYYY-MM-DD and time HH:MM, for example 2026-06-20 and 23:59.");
+      return;
+    }
+
+    const nextStatus = new Date(nextDeadline).getTime() < Date.now() ? "overdue" : "pending";
+
+    setTasksLoading(true);
+    setTaskMessage("");
+
+    const { error } = await supabase
+      .from("tasks")
+      .update({
+        deadline_at: nextDeadline,
+        rescheduled_count: task.rescheduled_count + 1,
+        status: nextStatus
+      })
+      .eq("id", taskId)
+      .eq("user_id", session?.user.id);
+
+    if (error) {
+      setTaskMessage(error.message);
+    } else {
+      setTaskMessage("Task deadline updated.");
       await loadTasks();
     }
 
@@ -262,18 +404,16 @@ export default function App() {
           <>
             {currentTab === "home" ? (
               <DashboardScreen
-                dueDate={dueDate}
                 username={username || (session.user.email ?? "Unknown user")}
-                moduleCode={moduleCode}
                 onCreateTask={createTask}
+                onCompleteTask={completeTask}
                 onDeleteTask={deleteTask}
-                onDueDateChange={setDueDate}
                 onLogout={handleLogout}
-                onModuleCodeChange={setModuleCode}
                 onRefreshTasks={loadTasks}
-                onTaskTitleChange={setTaskTitle}
+                onRescheduleTask={rescheduleTask}
+                onTaskFormChange={setTaskForm}
+                taskForm={taskForm}
                 taskMessage={taskMessage}
-                taskTitle={taskTitle}
                 tasks={tasks}
                 tasksLoading={tasksLoading}
               />
