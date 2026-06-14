@@ -185,9 +185,189 @@ on public.focus_sessions (user_id, started_at desc);
 create index if not exists focus_sessions_user_module_idx
 on public.focus_sessions (user_id, module_code);
 
+create table if not exists public.raid_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  task_id uuid references public.tasks(id) on delete set null,
+  module_code text,
+  task_title text not null,
+  duration_minutes integer not null,
+  focused_seconds integer not null,
+  interruptions integer not null default 0,
+  damage_dealt integer not null,
+  boss_name text not null,
+  boss_max_hp integer not null,
+  boss_remaining_hp integer not null,
+  boss_defeated boolean not null default false,
+  xp_gained integer not null default 0,
+  combo_multiplier numeric not null default 1,
+  created_at timestamptz not null default now()
+);
+
+alter table public.raid_sessions
+add column if not exists task_id uuid references public.tasks(id) on delete set null;
+
+alter table public.raid_sessions
+add column if not exists module_code text;
+
+alter table public.raid_sessions
+add column if not exists task_title text;
+
+alter table public.raid_sessions
+add column if not exists duration_minutes integer;
+
+alter table public.raid_sessions
+add column if not exists focused_seconds integer;
+
+alter table public.raid_sessions
+add column if not exists interruptions integer not null default 0;
+
+alter table public.raid_sessions
+add column if not exists damage_dealt integer;
+
+alter table public.raid_sessions
+add column if not exists boss_name text;
+
+alter table public.raid_sessions
+add column if not exists boss_max_hp integer;
+
+alter table public.raid_sessions
+add column if not exists boss_remaining_hp integer;
+
+alter table public.raid_sessions
+add column if not exists boss_defeated boolean not null default false;
+
+alter table public.raid_sessions
+add column if not exists xp_gained integer not null default 0;
+
+alter table public.raid_sessions
+add column if not exists combo_multiplier numeric not null default 1;
+
+update public.raid_sessions
+set
+  task_title = coalesce(nullif(trim(task_title), ''), 'Free study raid'),
+  duration_minutes = coalesce(duration_minutes, greatest(1, round(focused_seconds / 60.0)::integer), 1),
+  focused_seconds = coalesce(focused_seconds, 0),
+  interruptions = coalesce(interruptions, 0),
+  damage_dealt = coalesce(damage_dealt, 0),
+  boss_name = coalesce(nullif(trim(boss_name), ''), 'Focus Phantom'),
+  boss_max_hp = coalesce(boss_max_hp, 1),
+  boss_remaining_hp = coalesce(boss_remaining_hp, 0),
+  boss_defeated = coalesce(boss_defeated, false),
+  xp_gained = coalesce(xp_gained, 0),
+  combo_multiplier = coalesce(combo_multiplier, 1)
+where
+  task_title is null
+  or nullif(trim(task_title), '') is null
+  or duration_minutes is null
+  or focused_seconds is null
+  or interruptions is null
+  or damage_dealt is null
+  or boss_name is null
+  or nullif(trim(boss_name), '') is null
+  or boss_max_hp is null
+  or boss_remaining_hp is null
+  or boss_defeated is null
+  or xp_gained is null
+  or combo_multiplier is null;
+
+alter table public.raid_sessions
+alter column task_title set not null,
+alter column duration_minutes set not null,
+alter column focused_seconds set not null,
+alter column damage_dealt set not null,
+alter column boss_name set not null,
+alter column boss_max_hp set not null,
+alter column boss_remaining_hp set not null;
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_duration_minutes_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_duration_minutes_check
+check (duration_minutes > 0);
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_focused_seconds_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_focused_seconds_check
+check (focused_seconds >= 0);
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_interruptions_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_interruptions_check
+check (interruptions >= 0);
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_damage_dealt_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_damage_dealt_check
+check (damage_dealt >= 0);
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_boss_hp_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_boss_hp_check
+check (boss_max_hp > 0 and boss_remaining_hp >= 0);
+
+alter table public.raid_sessions
+drop constraint if exists raid_sessions_xp_gained_check;
+
+alter table public.raid_sessions
+add constraint raid_sessions_xp_gained_check
+check (xp_gained >= 0);
+
+create index if not exists raid_sessions_user_created_at_idx
+on public.raid_sessions (user_id, created_at desc);
+
+create index if not exists raid_sessions_user_module_idx
+on public.raid_sessions (user_id, module_code);
+
+create table if not exists public.user_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  total_xp integer not null default 0,
+  level integer not null default 1,
+  current_streak integer not null default 0,
+  longest_streak integer not null default 0,
+  last_study_date date,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_progress
+add column if not exists total_xp integer not null default 0;
+
+alter table public.user_progress
+add column if not exists level integer not null default 1;
+
+alter table public.user_progress
+add column if not exists current_streak integer not null default 0;
+
+alter table public.user_progress
+add column if not exists longest_streak integer not null default 0;
+
+alter table public.user_progress
+add column if not exists last_study_date date;
+
+alter table public.user_progress
+add column if not exists updated_at timestamptz not null default now();
+
+alter table public.user_progress
+drop constraint if exists user_progress_non_negative_check;
+
+alter table public.user_progress
+add constraint user_progress_non_negative_check
+check (total_xp >= 0 and level >= 1 and current_streak >= 0 and longest_streak >= 0);
+
 alter table public.profiles enable row level security;
 alter table public.tasks enable row level security;
 alter table public.focus_sessions enable row level security;
+alter table public.raid_sessions enable row level security;
+alter table public.user_progress enable row level security;
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -299,3 +479,45 @@ with check (
     )
   )
 );
+
+drop policy if exists "Users can view their own raid sessions" on public.raid_sessions;
+create policy "Users can view their own raid sessions"
+on public.raid_sessions
+for select
+using (auth.uid() = user_id);
+
+drop policy if exists "Users can create their own raid sessions" on public.raid_sessions;
+create policy "Users can create their own raid sessions"
+on public.raid_sessions
+for insert
+with check (
+  auth.uid() = user_id
+  and (
+    task_id is null
+    or exists (
+      select 1
+      from public.tasks
+      where tasks.id = raid_sessions.task_id
+        and tasks.user_id = auth.uid()
+    )
+  )
+);
+
+drop policy if exists "Users can view their own progress" on public.user_progress;
+create policy "Users can view their own progress"
+on public.user_progress
+for select
+using (auth.uid() = user_id);
+
+drop policy if exists "Users can create their own progress" on public.user_progress;
+create policy "Users can create their own progress"
+on public.user_progress
+for insert
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own progress" on public.user_progress;
+create policy "Users can update their own progress"
+on public.user_progress
+for update
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);

@@ -2,12 +2,14 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import type { RankedTask } from "../utils/taskRanking";
+import { PrimaryButton } from "./PrimaryButton";
 
 type RecommendedTaskCardProps = {
   task: RankedTask | null;
+  onStartRaid?: (taskId: string) => void;
 };
 
-export function RecommendedTaskCard({ task }: RecommendedTaskCardProps) {
+export function RecommendedTaskCard({ task, onStartRaid }: RecommendedTaskCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>Recommended Next Task</Text>
@@ -22,6 +24,14 @@ export function RecommendedTaskCard({ task }: RecommendedTaskCardProps) {
             <View style={styles.reasonPill}>
               <Text style={styles.reasonText}>{task.recommendationReason}</Text>
             </View>
+          ) : null}
+          {onStartRaid ? (
+            <PrimaryButton
+              onPress={() => onStartRaid(task.id)}
+              style={styles.raidButton}
+              title="Start Raid"
+              variant="secondary"
+            />
           ) : null}
         </>
       ) : (
@@ -75,5 +85,8 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 13,
     fontWeight: "800"
+  },
+  raidButton: {
+    marginTop: 14
   }
 });

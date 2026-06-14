@@ -16,8 +16,10 @@ import { supabase } from "./lib/supabase";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
 import { AnalyticsScreen } from "./src/screens/AnalyticsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
-import { FocusScreen } from "./src/screens/FocusScreen";
+import { RaidScreen } from "./src/screens/RaidScreen";
+import { saveRaidCompletion } from "./src/services/raidService";
 import { colors } from "./src/theme/colors";
+import type { RaidResult } from "./src/types/raid";
 import type { Task, TaskFormValues } from "./src/types/task";
 import { getEffectiveTaskStatus } from "./src/utils/taskRanking";
 
@@ -46,6 +48,7 @@ export default function App() {
   const [tasksLoading, setTasksLoading] = useState(false);
 
   const [currentTab, setCurrentTab] = useState<"home" | "focus" | "analytics">("home");
+  const [initialRaidTaskId, setInitialRaidTaskId] = useState<string | null>(null);
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -371,38 +374,24 @@ export default function App() {
     setTasksLoading(false);
   }
 
-  //Focus Session
-  async function saveFocusSession(startTime: Date, elapsedSeconds: number, interrupted: boolean, task: Task | null) {
+  function startRaidForTask(taskId: string) {
+    setInitialRaidTaskId(taskId);
+    setCurrentTab("focus");
+  }
+
+  const clearInitialRaidTask = useCallback(() => {
+    setInitialRaidTaskId(null);
+  }, []);
+
+  async function handleRaidComplete(result: RaidResult) {
     if (!session?.user.id) {
-      return;
+      return {
+        progress: null,
+        errorMessage: "Raid result was not saved because you are not logged in."
+      };
     }
 
-    const actualMinutes = elapsedSeconds > 0 ? Math.max(1, Math.round(elapsedSeconds / 60)) : 0;
-    const enrichedSession = {
-      user_id: session.user.id,
-      task_id: task?.id ?? null,
-      module_code: task?.module_code ?? null,
-      planned_minutes: task?.estimated_minutes ?? null,
-      actual_minutes: actualMinutes,
-      completed: !interrupted,
-      interruption_count: interrupted ? 1 : 0,
-      duration_seconds: elapsedSeconds,
-      started_at: startTime.toISOString(),
-      ended_at: new Date().toISOString(),
-      interrupted
-    };
-
-    const { error } = await supabase.from("focus_sessions").insert(enrichedSession);
-
-    if (error) {
-      await supabase.from("focus_sessions").insert({
-        user_id: session.user.id,
-        duration_seconds: elapsedSeconds,
-        started_at: startTime.toISOString(),
-        ended_at: enrichedSession.ended_at,
-        interrupted
-      });
-    }
+    return saveRaidCompletion(session.user.id, result);
   }
 
   if (initialising) {
@@ -432,21 +421,26 @@ export default function App() {
                 onOpenAnalytics={() => setCurrentTab("analytics")}
                 onRefreshTasks={loadTasks}
                 onRescheduleTask={rescheduleTask}
+                onStartRaid={startRaidForTask}
                 onTaskFormChange={setTaskForm}
                 taskForm={taskForm}
                 taskMessage={taskMessage}
                 tasks={tasks}
                 tasksLoading={tasksLoading}
               />
-            ) : currentTab === "focus" ? (
-              <FocusScreen
-                tasks={tasks}
-                onStart={() => {}}
-                onStop={saveFocusSession}
-              />
-            ) : (
+            ) : currentTab === "analytics" ? (
               <AnalyticsScreen userId={session.user.id} />
-            )}
+            ) : null}
+
+            <View style={[styles.focusPane, currentTab !== "focus" && styles.hiddenPane]}>
+              <RaidScreen
+                initialTaskId={initialRaidTaskId}
+                onBackToDashboard={() => setCurrentTab("home")}
+                onCompleteRaid={handleRaidComplete}
+                onInitialTaskConsumed={clearInitialRaidTask}
+                tasks={tasks}
+              />
+            </View>
             <View style={styles.tabBar}>
               <Pressable
                 onPress={() => setCurrentTab("home")}
@@ -501,6 +495,12 @@ const styles = StyleSheet.create({
   },
   keyboardView: {
     flex: 1
+  },
+  focusPane: {
+    flex: 1
+  },
+  hiddenPane: {
+    display: "none"
   },
   centered: {
     alignItems: "center",

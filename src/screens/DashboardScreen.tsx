@@ -25,6 +25,7 @@ type DashboardScreenProps = {
   onCompleteTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onRescheduleTask: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
+  onStartRaid: (taskId: string) => void;
   onLogout: () => void;
   onOpenAnalytics: () => void;
 };
@@ -43,6 +44,7 @@ export function DashboardScreen({
   onCompleteTask,
   onDeleteTask,
   onRescheduleTask,
+  onStartRaid,
   onLogout,
   onOpenAnalytics
 }: DashboardScreenProps) {
@@ -78,7 +80,7 @@ export function DashboardScreen({
         <PrimaryButton onPress={onOpenAnalytics} title="View Analytics" variant="secondary" style={styles.analyticsButton} />
       </View>
 
-      <RecommendedTaskCard task={recommendedTask} />
+      <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
 
       <TaskForm
         loading={tasksLoading}
