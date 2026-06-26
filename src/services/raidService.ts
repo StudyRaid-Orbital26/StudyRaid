@@ -1,14 +1,28 @@
-import { supabase } from "../../lib/supabase";
 import type { RaidResult, RaidSaveResult, UserProgress } from "../types/raid";
 import { calculateNextProgress } from "../utils/progression";
+
+declare const require: (path: string) => { supabase: SupabaseQueryClient };
 
 const schemaWarning =
   "Raid completed and study time was saved. Run the latest Supabase schema to enable raid history, XP, levels, and streak persistence.";
 
+type SupabaseQueryClient = {
+  from: (table: string) => any;
+};
+
 export async function saveRaidCompletion(userId: string, result: RaidResult): Promise<RaidSaveResult> {
-  const focusError = await saveFocusSessionForRaid(userId, result);
-  const raidError = await saveRaidSession(userId, result);
-  const { progress, errorMessage: progressError } = await saveUserProgress(userId, result);
+  const { supabase } = require("../../lib/supabase");
+  return saveRaidCompletionWithClient(supabase, userId, result);
+}
+
+export async function saveRaidCompletionWithClient(
+  client: SupabaseQueryClient,
+  userId: string,
+  result: RaidResult
+): Promise<RaidSaveResult> {
+  const focusError = await saveFocusSessionForRaid(client, userId, result);
+  const raidError = await saveRaidSession(client, userId, result);
+  const { progress, errorMessage: progressError } = await saveUserProgress(client, userId, result);
   const schemaNeedsUpdate = [raidError, progressError].some((error) => error === schemaWarning);
   const errors = [focusError, schemaNeedsUpdate ? schemaWarning : null, raidError, progressError]
     .filter((error): error is string => Boolean(error))
@@ -20,8 +34,8 @@ export async function saveRaidCompletion(userId: string, result: RaidResult): Pr
   };
 }
 
-async function saveFocusSessionForRaid(userId: string, result: RaidResult) {
-  const { error } = await supabase.from("focus_sessions").insert({
+async function saveFocusSessionForRaid(client: SupabaseQueryClient, userId: string, result: RaidResult) {
+  const { error } = await client.from("focus_sessions").insert({
     user_id: userId,
     task_id: result.taskId,
     module_code: result.moduleCode,
@@ -39,7 +53,7 @@ async function saveFocusSessionForRaid(userId: string, result: RaidResult) {
     return null;
   }
 
-  const fallback = await supabase.from("focus_sessions").insert({
+  const fallback = await client.from("focus_sessions").insert({
     user_id: userId,
     duration_seconds: result.focusedSeconds,
     started_at: result.startedAt,
@@ -50,8 +64,8 @@ async function saveFocusSessionForRaid(userId: string, result: RaidResult) {
   return fallback.error ? `Focus session save failed: ${fallback.error.message}` : null;
 }
 
-async function saveRaidSession(userId: string, result: RaidResult) {
-  const { error } = await supabase.from("raid_sessions").insert({
+async function saveRaidSession(client: SupabaseQueryClient, userId: string, result: RaidResult) {
+  const { error } = await client.from("raid_sessions").insert({
     user_id: userId,
     task_id: result.taskId,
     module_code: result.moduleCode,
@@ -76,10 +90,14 @@ async function saveRaidSession(userId: string, result: RaidResult) {
   return isMissingSchemaError(error.message) ? schemaWarning : `Raid result save failed: ${error.message}`;
 }
 
-async function saveUserProgress(userId: string, result: RaidResult): Promise<RaidSaveResult> {
+async function saveUserProgress(
+  client: SupabaseQueryClient,
+  userId: string,
+  result: RaidResult
+): Promise<RaidSaveResult> {
   const validStudySession = result.focusedSeconds >= 60 || result.bossDefeated;
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from("user_progress")
     .select("user_id, total_xp, level, current_streak, longest_streak, last_study_date, updated_at")
     .eq("user_id", userId)
@@ -98,7 +116,7 @@ async function saveUserProgress(userId: string, result: RaidResult): Promise<Rai
     user_id: userId
   };
 
-  const { data: savedProgress, error: saveError } = await supabase
+  const { data: savedProgress, error: saveError } = await client
     .from("user_progress")
     .upsert(nextProgress, { onConflict: "user_id" })
     .select("user_id, total_xp, level, current_streak, longest_streak, last_study_date, updated_at")
