@@ -116,3 +116,57 @@ https://developer.android.com/studio/run/managing-avds
 - Leaving the app during an active focus session is detected as an interruption.
 - Raid results are calculated from focused time and interruptions.
 - XP, level, streak, and analytics screens update after a saved session.
+
+## Local Setup and Build Commands
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create an environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Fill in `.env`:
+
+```text
+EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_or_anon_key
+```
+
+Run the Supabase schema:
+
+1. Create a Supabase project.
+2. Open the SQL Editor.
+3. Run `supabase/schema.sql`.
+4. Confirm `profiles`, `tasks`, `focus_sessions`, `raid_sessions`, and `user_progress` exist.
+5. Confirm RLS is enabled and policies are present.
+
+Start Expo:
+
+```bash
+npx expo start --clear
+```
+
+Run TypeScript validation:
+
+```bash
+npm run typecheck
+```
+
+Create an Android preview APK:
+
+```bash
+npx eas-cli build --platform android --profile preview
+```
+
+If local certificate issues affect EAS CLI on this machine, use:
+
+```powershell
+$env:NODE_OPTIONS='--use-system-ca'
+npx eas-cli build --platform android --profile preview
+```
