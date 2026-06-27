@@ -1,43 +1,52 @@
 # StudyRaid Evaluator Instructions
 
-This README is for milestone evaluators who want to test StudyRaid without cloning this repository, installing project dependencies, configuring Supabase, or running Expo locally.
+The current prototype has two access paths:
 
-The current prototype is distributed as an Android APK built with EAS using the `preview` build profile.
+1. A web preview deployed with EAS Hosting for quick browser access.
+2. An Android APK built with EAS for the mobile app experience.
 
-## Current Preview Build
+## Recommended: Web Preview
 
-Latest Android preview build:
+Open the deployed web preview:
+
+```text
+https://studyraid--7tpzrlhf7j.expo.app
+```
+
+QR code for opening the web preview:
+
+![StudyRaid web preview QR code](docs/assets/studyraid-web-preview-qr-7tpzrlhf7j.png)
+
+It was deployed with:
+
+```bash
+npx expo export --platform web
+npx eas-cli deploy
+```
+
+Note: the app was designed primarily as a mobile app. The web preview is useful for reviewing authentication, task creation, recommendations, raid flow, and analytics. For mobile-specific lifecycle behavior such as app backgrounding/distraction detection, use the Android APK path below.
+
+## Android Preview Build
+
+Latest Android EAS build page:
 
 ```text
 https://expo.dev/accounts/allahgek/projects/studyraid/builds/d34e4871-02a6-4251-80c7-50b5123c95e4
 ```
 
-Direct APK download:
+Temporary EAS APK download:
 
 ```text
 https://expo.dev/artifacts/eas/873vFhRI1z79ECr2iJ6rTkJzvSKSoxRLQDuOs2ljghs.apk
 ```
 
-QR code for downloading the APK:
+Temporary QR code for downloading the EAS APK:
 
 ![StudyRaid Android APK QR code](docs/assets/studyraid-android-apk-qr-d34e4871.png)
 
-This QR code links to the built APK artifact, not to a local Expo development server. Evaluators can use it without cloning the repository.
+Important: EAS build artifacts are temporary, the link to download the apk may not work.
 
-If the direct APK artifact link stops working, use the EAS build page above and download the Android artifact from Expo. The APK was built from the `System_testing` branch using the `preview` profile, which produces an installable Android APK.
-
-## Expo Development QR Code vs APK QR Code
-
-The QR code shown by `npx expo start` is a development QR code. It is useful for the development team, but it is not the best evaluator path because it depends on:
-
-- A local Expo server running on the developer's machine.
-- The evaluator being on the same network or having a reachable tunnel.
-- The project dependencies and environment variables being configured locally.
-- The developer machine staying online during testing.
-
-The QR code in this README is different. It points to the completed Android APK build, so evaluators can download and install the app directly without running the project locally.
-
-The demo build connects to the hosted Supabase project through the app's EAS environment variables, so evaluators do not need to create a Supabase project, run SQL migrations, or provide local `.env` values.
+The APK was built from the `System_testing` branch using the `preview` profile, which produces an installable Android APK.
 
 ## Option A: Test on an Android Phone
 
