@@ -12,6 +12,9 @@
     "ios": {
       "supportsTablet": true
     },
+    "web": {
+      "output": "single"
+    },
     "android": {
       "package": "com.allahgek.studyraid",
       "adaptiveIcon": {
