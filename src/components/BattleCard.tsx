@@ -1,4 +1,4 @@
-import { Image, ImageBackground, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import type { Boss } from "../types/raid";
@@ -53,11 +53,12 @@ export function BattleCard({ boss, bossRemainingHp }: BattleCardProps) {
         </View>
 
         <View style={styles.sceneFrame}>
-          <ImageBackground imageStyle={styles.sceneImage} source={raidScenes[boss.spriteKey]} style={styles.scene}>
+          <View style={styles.scene}>
+            <Image resizeMode="cover" source={raidScenes[boss.spriteKey]} style={styles.sceneArtwork} />
             <View style={styles.difficultyBadge}>
               <Text style={styles.difficultyText}>Difficulty: {boss.difficultyLabel}</Text>
             </View>
-          </ImageBackground>
+          </View>
         </View>
 
         <View style={styles.sceneTopRail}>
@@ -217,10 +218,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy,
     justifyContent: "flex-start",
     overflow: "hidden",
+    position: "relative",
     width: "100%"
   },
-  sceneImage: {
-    resizeMode: "cover"
+  sceneArtwork: {
+    ...StyleSheet.absoluteFillObject,
+    height: "100%",
+    width: "100%"
   },
   difficultyBadge: {
     alignSelf: "flex-end",

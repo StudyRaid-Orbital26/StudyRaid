@@ -10,12 +10,12 @@ The current prototype has two access paths:
 Open the deployed web preview:
 
 ```text
-https://studyraid--7tpzrlhf7j.expo.app
+https://studyraid--preview.expo.app
 ```
 
 QR code for opening the web preview:
 
-![StudyRaid web preview QR code](docs/assets/studyraid-web-preview-qr-7tpzrlhf7j.png)
+![StudyRaid web preview QR code](docs/assets/studyraid-web-preview-qr.png)
 
 It was deployed with:
 
