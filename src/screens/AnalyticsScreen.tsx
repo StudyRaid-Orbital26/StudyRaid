@@ -9,13 +9,16 @@ import { ModuleBreakdownCard } from "../components/ModuleBreakdownCard";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { TaskCompletionCard } from "../components/TaskCompletionCard";
 import { WeeklyStudyChart } from "../components/WeeklyStudyChart";
+import { XpBar } from "../components/XpBar";
 import { colors } from "../theme/colors";
 import type { FocusSession } from "../types/focusSession";
+import type { UserProgress } from "../types/raid";
 import type { Task } from "../types/task";
 import { buildProductivityAnalytics, formatMinutes } from "../utils/analytics";
 
 type AnalyticsScreenProps = {
   userId: string;
+  username: string;
 };
 
 type FocusSessionRow = Partial<FocusSession> & {
@@ -25,9 +28,10 @@ type FocusSessionRow = Partial<FocusSession> & {
   created_at: string;
 };
 
-export function AnalyticsScreen({ userId }: AnalyticsScreenProps) {
+export function AnalyticsScreen({ userId, username }: AnalyticsScreenProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sessions, setSessions] = useState<FocusSession[]>([]);
+  const [userProgress, setUserProgress] = useState<UserProgress | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -35,7 +39,7 @@ export function AnalyticsScreen({ userId }: AnalyticsScreenProps) {
     setLoading(true);
     setErrorMessage("");
 
-    const [tasksResult, sessionsResult] = await Promise.all([
+    const [tasksResult, sessionsResult, progressResult] = await Promise.all([
       supabase
         .from("tasks")
         .select("id, user_id, title, module_code, deadline_at, estimated_minutes, priority, status, created_at, completed_at, rescheduled_count")
@@ -45,7 +49,12 @@ export function AnalyticsScreen({ userId }: AnalyticsScreenProps) {
         .from("focus_sessions")
         .select("*")
         .eq("user_id", userId)
-        .order("started_at", { ascending: false })
+        .order("started_at", { ascending: false }),
+      supabase
+        .from("user_progress")
+        .select("user_id, total_xp, level, current_streak, longest_streak, last_study_date, updated_at")
+        .eq("user_id", userId)
+        .maybeSingle()
     ]);
 
     if (tasksResult.error || sessionsResult.error) {
@@ -55,6 +64,7 @@ export function AnalyticsScreen({ userId }: AnalyticsScreenProps) {
     } else {
       setTasks((tasksResult.data ?? []) as Task[]);
       setSessions(((sessionsResult.data ?? []) as FocusSessionRow[]).map(normalizeFocusSession));
+      setUserProgress(progressResult.data ? (progressResult.data as UserProgress) : null);
     }
 
     setLoading(false);
@@ -76,8 +86,10 @@ export function AnalyticsScreen({ userId }: AnalyticsScreenProps) {
       </View>
 
       <View style={styles.hero}>
-        <Text style={styles.title}>Productivity Analytics</Text>
-        <Text style={styles.subtitle}>Track your study effort, task progress, and focus consistency.</Text>
+        <Text style={styles.heroUsername}>{username}</Text>
+        {userProgress ? (
+          <XpBar dark level={userProgress.level} totalXp={userProgress.total_xp} showNumbers />
+        ) : null}
       </View>
 
       {loading ? (
@@ -191,16 +203,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 18
   },
-  title: {
+  heroUsername: {
     color: "#ffffff",
-    fontSize: 25,
+    fontSize: 19,
     fontWeight: "800",
-    marginBottom: 7
-  },
-  subtitle: {
-    color: "#dbeafe",
-    fontSize: 14,
-    lineHeight: 20
+    marginBottom: 2
   },
   stateBox: {
     alignItems: "center",

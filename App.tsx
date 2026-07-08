@@ -19,7 +19,7 @@ import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { RaidScreen } from "./src/screens/RaidScreen";
 import { saveRaidCompletion } from "./src/services/raidService";
 import { colors } from "./src/theme/colors";
-import type { RaidResult } from "./src/types/raid";
+import type { RaidResult, UserProgress } from "./src/types/raid";
 import type { Task, TaskFormValues } from "./src/types/task";
 import { getEffectiveTaskStatus } from "./src/utils/taskRanking";
 
@@ -49,6 +49,7 @@ export default function App() {
 
   const [currentTab, setCurrentTab] = useState<"home" | "focus" | "analytics">("home");
   const [initialRaidTaskId, setInitialRaidTaskId] = useState<string | null>(null);
+  const [userProgress, setUserProgress] = useState<UserProgress | null>(null);
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -117,12 +118,23 @@ export default function App() {
     if (data) setUsername(data.username);
   }
 
+  async function loadUserProgress(userId: string) {
+    const { data } = await supabase
+      .from("user_progress")
+      .select("user_id, total_xp, level, current_streak, longest_streak, last_study_date, updated_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (data) setUserProgress(data as UserProgress);
+  }
+
   useEffect(() => {
     if (session) {
       void loadTasks();
       void loadProfile(session.user.id);
+      void loadUserProgress(session.user.id);
     } else {
       setTasks([]);
+      setUserProgress(null);
     }
   }, [loadTasks, session]);
 
@@ -414,11 +426,11 @@ export default function App() {
             {currentTab === "home" ? (
               <DashboardScreen
                 username={username || (session.user.email ?? "Unknown user")}
+                userProgress={userProgress}
                 onCreateTask={createTask}
                 onCompleteTask={completeTask}
                 onDeleteTask={deleteTask}
                 onLogout={handleLogout}
-                onOpenAnalytics={() => setCurrentTab("analytics")}
                 onRefreshTasks={loadTasks}
                 onRescheduleTask={rescheduleTask}
                 onStartRaid={startRaidForTask}
@@ -429,7 +441,7 @@ export default function App() {
                 tasksLoading={tasksLoading}
               />
             ) : currentTab === "analytics" ? (
-              <AnalyticsScreen userId={session.user.id} />
+              <AnalyticsScreen userId={session.user.id} username={username || (session.user.email ?? "Unknown user")} />
             ) : null}
 
             <View style={[styles.focusPane, currentTab !== "focus" && styles.hiddenPane]}>
