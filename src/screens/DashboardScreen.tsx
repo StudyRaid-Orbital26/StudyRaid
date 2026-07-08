@@ -7,7 +7,9 @@ import { PrimaryButton } from "../components/PrimaryButton";
 import { RecommendedTaskCard } from "../components/RecommendedTaskCard";
 import { TaskCard } from "../components/TaskCard";
 import { TaskForm } from "../components/TaskForm";
+import { XpBar } from "../components/XpBar";
 import { colors } from "../theme/colors";
+import type { UserProgress } from "../types/raid";
 import type { Task, TaskFormValues, TaskStatus } from "../types/task";
 import { getRecommendedTask, rankTasks } from "../utils/taskRanking";
 
@@ -15,6 +17,7 @@ type StatusFilter = "all" | TaskStatus;
 
 type DashboardScreenProps = {
   username: string;
+  userProgress: UserProgress | null;
   taskForm: TaskFormValues;
   tasks: Task[];
   tasksLoading: boolean;
@@ -27,13 +30,13 @@ type DashboardScreenProps = {
   onRescheduleTask: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
   onStartRaid: (taskId: string) => void;
   onLogout: () => void;
-  onOpenAnalytics: () => void;
 };
 
 const statusFilters: StatusFilter[] = ["all", "pending", "overdue", "completed"];
 
 export function DashboardScreen({
   username,
+  userProgress,
   taskForm,
   tasks,
   tasksLoading,
@@ -45,8 +48,7 @@ export function DashboardScreen({
   onDeleteTask,
   onRescheduleTask,
   onStartRaid,
-  onLogout,
-  onOpenAnalytics
+  onLogout
 }: DashboardScreenProps) {
   const [moduleFilter, setModuleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -75,9 +77,10 @@ export function DashboardScreen({
       </View>
 
       <View style={styles.welcomeCard}>
-        <Text style={styles.eyebrow}>Signed in</Text>
         <Text style={styles.email}>{username}</Text>
-        <PrimaryButton onPress={onOpenAnalytics} title="View Analytics" variant="secondary" style={styles.analyticsButton} />
+        {userProgress ? (
+          <XpBar level={userProgress.level} totalXp={userProgress.total_xp} />
+        ) : null}
       </View>
 
       <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
@@ -189,21 +192,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     padding: 14
   },
-  eyebrow: {
-    color: colors.tealDark,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0,
-    marginBottom: 5,
-    textTransform: "uppercase"
-  },
   email: {
     color: colors.text,
     fontSize: 17,
     fontWeight: "800"
-  },
-  analyticsButton: {
-    marginTop: 12
   },
   cardTitle: {
     color: colors.text,
