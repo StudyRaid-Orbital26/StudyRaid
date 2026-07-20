@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
 
@@ -9,6 +10,20 @@ type BossHealthBarProps = {
 
 export function BossHealthBar({ currentHp, maxHp }: BossHealthBarProps) {
   const hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, (currentHp / maxHp) * 100)) : 0;
+  const animatedPercent = useRef(new Animated.Value(hpPercent)).current;
+
+  useEffect(() => {
+    Animated.timing(animatedPercent, {
+      duration: 350,
+      toValue: hpPercent,
+      useNativeDriver: false
+    }).start();
+  }, [animatedPercent, hpPercent]);
+
+  const animatedWidth = animatedPercent.interpolate({
+    inputRange: [0, 100],
+    outputRange: ["0%", "100%"]
+  });
 
   return (
     <View>
@@ -19,7 +34,7 @@ export function BossHealthBar({ currentHp, maxHp }: BossHealthBarProps) {
         </Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${hpPercent}%` }]} />
+        <Animated.View style={[styles.fill, { width: animatedWidth }]} />
       </View>
     </View>
   );

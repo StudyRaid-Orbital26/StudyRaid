@@ -131,6 +131,8 @@ export function buildRaidState(
 }
 
 export function buildRaidResult(params: {
+  completionKey: string;
+  intendedGroupRaidId?: string | null;
   boss: Boss;
   task: Task | null;
   durationMinutes: number;
@@ -149,11 +151,14 @@ export function buildRaidResult(params: {
   const bossDefeated = isRaidCleared(state.bossRemainingHp);
 
   return {
+    completionKey: params.completionKey,
+    intendedGroupRaidId: params.intendedGroupRaidId ?? null,
     taskId: params.task?.id ?? null,
     taskTitle: params.task?.title ?? "Free study raid",
     moduleCode: params.task?.module_code ?? null,
     durationMinutes: params.durationMinutes,
     focusedSeconds: params.focusedSeconds,
+    uninterruptedSeconds: params.uninterruptedSeconds,
     interruptions: params.interruptions,
     damageDealt: state.damageDealt,
     bossName: params.boss.name,

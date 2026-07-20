@@ -11,14 +11,26 @@ const raidScenes: Record<Boss["spriteKey"], number> = {
   "focus-phantom": require("../../assets/raid-scenes/focus-phantom.png"),
   "slime-king": require("../../assets/raid-scenes/slime-king.png")
 };
+const partyTitanScene = require("../../assets/raid-scenes/party-titan.png");
 const yellowLantern = require("../../assets/ui/yellow-lantern.png");
+
+type CooperativeBossDisplay = {
+  name: string;
+  currentHp?: number;
+  maxHp?: number;
+};
 
 type BattleCardProps = {
   boss: Boss;
   bossRemainingHp: number;
+  cooperativeBoss?: CooperativeBossDisplay | null;
 };
 
-export function BattleCard({ boss, bossRemainingHp }: BattleCardProps) {
+export function BattleCard({ boss, bossRemainingHp, cooperativeBoss = null }: BattleCardProps) {
+  const isCooperative = cooperativeBoss !== null;
+  const displayedMaxHp = cooperativeBoss?.maxHp ?? boss.maxHp;
+  const displayedCurrentHp = cooperativeBoss?.currentHp ?? bossRemainingHp;
+
   return (
     <View style={styles.raidShell}>
       <View style={styles.titleSlab}>
@@ -26,8 +38,8 @@ export function BattleCard({ boss, bossRemainingHp }: BattleCardProps) {
           <Image resizeMode="contain" source={yellowLantern} style={styles.titleLantern} />
         </View>
         <View style={styles.titleCenter}>
-          <Text style={styles.raidTitle}>Solo Raid</Text>
-          <Text style={styles.bossName}>{boss.name}</Text>
+          <Text style={styles.raidTitle}>{isCooperative ? "Cooperative Raid" : "Solo Raid"}</Text>
+          <Text style={styles.bossName}>{cooperativeBoss?.name ?? boss.name}</Text>
         </View>
         <View style={styles.titleAccent}>
           <Image resizeMode="contain" source={yellowLantern} style={styles.titleLantern} />
@@ -36,10 +48,10 @@ export function BattleCard({ boss, bossRemainingHp }: BattleCardProps) {
 
       <View style={styles.hpSlab}>
         <View style={styles.skullBadge}>
-          <Text style={styles.skullText}>{boss.emoji}</Text>
+          <Text style={styles.skullText}>{isCooperative ? "T" : boss.emoji}</Text>
         </View>
         <View style={styles.hpContent}>
-          <BossHealthBar currentHp={bossRemainingHp} maxHp={boss.maxHp} />
+          <BossHealthBar currentHp={displayedCurrentHp} maxHp={displayedMaxHp} />
         </View>
       </View>
 
@@ -54,9 +66,9 @@ export function BattleCard({ boss, bossRemainingHp }: BattleCardProps) {
 
         <View style={styles.sceneFrame}>
           <View style={styles.scene}>
-            <Image resizeMode="cover" source={raidScenes[boss.spriteKey]} style={styles.sceneArtwork} />
+            <Image resizeMode="cover" source={isCooperative ? partyTitanScene : raidScenes[boss.spriteKey]} style={styles.sceneArtwork} />
             <View style={styles.difficultyBadge}>
-              <Text style={styles.difficultyText}>Difficulty: {boss.difficultyLabel}</Text>
+              <Text style={styles.difficultyText}>{isCooperative ? "Party Focus" : `Difficulty: ${boss.difficultyLabel}`}</Text>
             </View>
           </View>
         </View>

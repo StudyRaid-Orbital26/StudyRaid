@@ -16,10 +16,22 @@ import { supabase } from "./lib/supabase";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
 import { AnalyticsScreen } from "./src/screens/AnalyticsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
+import { FocusHubScreen } from "./src/screens/FocusHubScreen";
+import { FriendsScreen } from "./src/screens/FriendsScreen";
+import { RaidPartiesScreen } from "./src/screens/RaidPartiesScreen";
+import { RaidPartyScreen } from "./src/screens/RaidPartyScreen";
 import { RaidScreen } from "./src/screens/RaidScreen";
+import { contributeToGroupRaid } from "./src/services/cooperativeService";
+import {
+  loadGroupRaidTarget,
+  loadPendingGroupContribution,
+  saveGroupRaidTarget,
+  savePendingGroupContribution
+} from "./src/services/groupRaidTargetStorage";
 import { saveRaidCompletion } from "./src/services/raidService";
 import { colors } from "./src/theme/colors";
 import type { RaidResult, UserProgress } from "./src/types/raid";
+import type { GroupRaidTarget, PendingGroupContribution } from "./src/types/cooperative";
 import type { Task, TaskFormValues } from "./src/types/task";
 import { getEffectiveTaskStatus } from "./src/utils/taskRanking";
 
@@ -31,6 +43,9 @@ const initialTaskForm: TaskFormValues = {
   estimatedMinutes: "",
   priority: "medium"
 };
+
+type AppTab = "home" | "focus" | "analytics" | "friends";
+type FocusView = "hub" | "parties" | "timer";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -47,9 +62,14 @@ export default function App() {
   const [taskMessage, setTaskMessage] = useState("");
   const [tasksLoading, setTasksLoading] = useState(false);
 
-  const [currentTab, setCurrentTab] = useState<"home" | "focus" | "analytics">("home");
+  const [currentTab, setCurrentTab] = useState<AppTab>("home");
+  const [focusView, setFocusView] = useState<FocusView>("hub");
+  const [raidScreenKey, setRaidScreenKey] = useState(0);
   const [initialRaidTaskId, setInitialRaidTaskId] = useState<string | null>(null);
   const [userProgress, setUserProgress] = useState<UserProgress | null>(null);
+  const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
+  const [groupRaidTarget, setGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
+  const [lastCompletedGroupRaidTarget, setLastCompletedGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -138,6 +158,32 @@ export default function App() {
     }
   }, [loadTasks, session]);
 
+  useEffect(() => {
+    void loadGroupRaidTarget().then((target) => {
+      if (target && session?.user.id && target.userId === session.user.id) {
+        setGroupRaidTarget(target);
+        setFocusView("timer");
+        setRaidScreenKey((current) => current + 1);
+      }
+    });
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
+    void loadPendingGroupContribution().then(async (pending) => {
+      if (!pending || pending.userId !== session.user.id) return;
+      const retried = await contributeToGroupRaid(pending.groupRaidId, pending.focusSessionId);
+      if (retried.data) {
+        if (retried.data.progress) setUserProgress(retried.data.progress);
+        setGroupRaidTarget(null);
+        await Promise.all([savePendingGroupContribution(null), saveGroupRaidTarget(null)]);
+      } else if (retried.retryable === false) {
+        setGroupRaidTarget(null);
+        await Promise.all([savePendingGroupContribution(null), saveGroupRaidTarget(null)]);
+      }
+    });
+  }, [session?.user.id]);
+
   async function handleAuth() {
     const trimmedEmail = email.trim();
     const trimmedUsername = username.trim();
@@ -207,6 +253,9 @@ export default function App() {
       setUsername("");
       setTaskForm(initialTaskForm);
       setTaskMessage("");
+      setSelectedPartyId(null);
+      setGroupRaidTarget(null);
+      setFocusView("hub");
     }
   }
 
@@ -387,8 +436,29 @@ export default function App() {
   }
 
   function startRaidForTask(taskId: string) {
+    setGroupRaidTarget(null);
+    void saveGroupRaidTarget(null);
     setInitialRaidTaskId(taskId);
+    setRaidScreenKey((current) => current + 1);
+    setFocusView("timer");
     setCurrentTab("focus");
+  }
+
+  function startSoloRaid() {
+    setGroupRaidTarget(null);
+    setLastCompletedGroupRaidTarget(null);
+    void saveGroupRaidTarget(null);
+    setInitialRaidTaskId(null);
+    setRaidScreenKey((current) => current + 1);
+    setFocusView("timer");
+  }
+
+  function returnToFocusHub() {
+    setGroupRaidTarget(null);
+    setLastCompletedGroupRaidTarget(null);
+    void saveGroupRaidTarget(null);
+    setSelectedPartyId(null);
+    setFocusView("hub");
   }
 
   const clearInitialRaidTask = useCallback(() => {
@@ -399,11 +469,103 @@ export default function App() {
     if (!session?.user.id) {
       return {
         progress: null,
-        errorMessage: "Raid result was not saved because you are not logged in."
+        focusSessionId: null,
+        errorMessage: "Raid result was not saved because you are not logged in.",
+        retryable: false
       };
     }
 
-    return saveRaidCompletion(session.user.id, result);
+    const saved = await saveRaidCompletion(session.user.id, result);
+    if (saved.progress) setUserProgress(saved.progress);
+
+    if (!groupRaidTarget || !saved.focusSessionId) return saved;
+
+    const completedTarget = groupRaidTarget;
+    setLastCompletedGroupRaidTarget(completedTarget);
+
+    const pending: PendingGroupContribution = {
+      ...groupRaidTarget,
+      userId: session.user.id,
+      focusSessionId: saved.focusSessionId
+    };
+    await savePendingGroupContribution(pending);
+    const contribution = await contributeToGroupRaid(groupRaidTarget.groupRaidId, saved.focusSessionId);
+
+    if (contribution.data) {
+      if (contribution.data.progress) setUserProgress(contribution.data.progress);
+      setLastCompletedGroupRaidTarget({
+        ...completedTarget,
+        bossCurrentHp: contribution.data.raid.current_hp,
+        bossMaxHp: contribution.data.raid.max_hp,
+        bossName: contribution.data.raid.boss_name
+      });
+      setGroupRaidTarget(null);
+      await Promise.all([savePendingGroupContribution(null), saveGroupRaidTarget(null)]);
+      return {
+        ...saved,
+        progress: contribution.data.progress ?? saved.progress,
+        errorMessage: contribution.data.already_contributed
+          ? "This saved focus session had already contributed to the party raid. No duplicate damage was applied."
+          : `Party contribution applied: ${contribution.data.contribution.damage_dealt} damage to ${contribution.data.raid.boss_name}.`
+      };
+    }
+
+    if (contribution.retryable === false) {
+      setGroupRaidTarget(null);
+      await Promise.all([savePendingGroupContribution(null), saveGroupRaidTarget(null)]);
+    }
+
+    return {
+      ...saved,
+      errorMessage: [
+        saved.errorMessage,
+        contribution.errorMessage,
+        contribution.retryable === false
+          ? "The focus session remains saved, but it cannot damage this party raid."
+          : "The focus session is saved and can be retried safely."
+      ].filter(Boolean).join(" "),
+      retryable: contribution.retryable
+    };
+  }
+
+  async function startFocusForGroupRaid(target: GroupRaidTarget) {
+    if (!session?.user.id) return;
+    const savedTarget = { ...target, userId: session.user.id };
+    setLastCompletedGroupRaidTarget(null);
+    setGroupRaidTarget(savedTarget);
+    await saveGroupRaidTarget(savedTarget);
+    setInitialRaidTaskId(null);
+    setRaidScreenKey((current) => current + 1);
+    setFocusView("timer");
+    setCurrentTab("focus");
+  }
+
+  function returnToCompletedParty() {
+    const target = lastCompletedGroupRaidTarget ?? groupRaidTarget;
+    if (!target) {
+      returnToFocusHub();
+      return;
+    }
+
+    setGroupRaidTarget(null);
+    void saveGroupRaidTarget(null);
+    setSelectedPartyId(target.groupId);
+    setFocusView("parties");
+    setCurrentTab("focus");
+  }
+
+  function startAnotherPartyFocus() {
+    const target = lastCompletedGroupRaidTarget ?? groupRaidTarget;
+    if (!target || !session?.user.id) return;
+
+    const savedTarget = { ...target, userId: session.user.id };
+    setGroupRaidTarget(savedTarget);
+    setLastCompletedGroupRaidTarget(null);
+    void saveGroupRaidTarget(savedTarget);
+    setInitialRaidTaskId(null);
+    setRaidScreenKey((current) => current + 1);
+    setFocusView("timer");
+    setCurrentTab("focus");
   }
 
   if (initialising) {
@@ -442,20 +604,56 @@ export default function App() {
               />
             ) : currentTab === "analytics" ? (
               <AnalyticsScreen userId={session.user.id} username={username || (session.user.email ?? "Unknown user")} />
+            ) : currentTab === "friends" ? (
+              <FriendsScreen userId={session.user.id} />
+            ) : currentTab === "focus" && focusView === "hub" ? (
+              <FocusHubScreen
+                onChooseParty={() => {
+                  setSelectedPartyId(null);
+                  setFocusView("parties");
+                }}
+                onChooseSolo={startSoloRaid}
+              />
+            ) : currentTab === "focus" && focusView === "parties" ? (
+              selectedPartyId ? (
+                <RaidPartyScreen
+                  groupId={selectedPartyId}
+                  onBack={() => setSelectedPartyId(null)}
+                  onStartFocus={(target) => void startFocusForGroupRaid(target)}
+                  userId={session.user.id}
+                />
+              ) : (
+                <RaidPartiesScreen onBack={() => setFocusView("hub")} onOpenParty={setSelectedPartyId} userId={session.user.id} />
+              )
             ) : null}
 
-            <View style={[styles.focusPane, currentTab !== "focus" && styles.hiddenPane]}>
+            <View style={[styles.focusPane, (currentTab !== "focus" || focusView !== "timer") && styles.hiddenPane]}>
               <RaidScreen
+                key={raidScreenKey}
                 initialTaskId={initialRaidTaskId}
-                onBackToDashboard={() => setCurrentTab("home")}
+                onBackToDashboard={returnToFocusHub}
+                onBackToParty={returnToCompletedParty}
                 onCompleteRaid={handleRaidComplete}
+                groupRaidLabel={groupRaidTarget ? `${groupRaidTarget.groupName} vs ${groupRaidTarget.bossName}` : null}
+                groupRaidId={groupRaidTarget?.groupRaidId ?? null}
+                groupBossName={groupRaidTarget?.bossName ?? null}
+                groupBossCurrentHp={groupRaidTarget?.bossCurrentHp ?? null}
+                groupBossMaxHp={groupRaidTarget?.bossMaxHp ?? null}
+                onCancelGroupRaidTarget={() => {
+                  setGroupRaidTarget(null);
+                  void saveGroupRaidTarget(null);
+                }}
                 onInitialTaskConsumed={clearInitialRaidTask}
+                onStartAnotherGroupRaid={startAnotherPartyFocus}
                 tasks={tasks}
               />
             </View>
             <View style={styles.tabBar}>
               <Pressable
-                onPress={() => setCurrentTab("home")}
+                onPress={() => {
+                  setCurrentTab("home");
+                  void loadUserProgress(session.user.id);
+                }}
                 style={[styles.tabItem, currentTab === "home" && styles.tabItemActive]}
               >
                 <Text style={[styles.tabLabel, currentTab === "home" && styles.tabLabelActive]}>
@@ -477,6 +675,12 @@ export default function App() {
                 <Text style={[styles.tabLabel, currentTab === "analytics" && styles.tabLabelActive]}>
                   Analytics
                 </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setCurrentTab("friends")}
+                style={[styles.tabItem, currentTab === "friends" && styles.tabItemActive]}
+              >
+                <Text style={[styles.tabLabel, currentTab === "friends" && styles.tabLabelActive]}>Friends</Text>
               </Pressable>
             </View>
           </>

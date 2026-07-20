@@ -40,11 +40,14 @@ export function makeFocusSession(overrides: Partial<FocusSession> = {}): FocusSe
 
 export function makeRaidResult(overrides: Partial<RaidResult> = {}): RaidResult {
   return {
+    completionKey: "11111111-1111-4111-8111-111111111111",
+    intendedGroupRaidId: null,
     taskId: "task-1",
     taskTitle: "Finish tutorial",
     moduleCode: "CS2030",
     durationMinutes: 25,
     focusedSeconds: 1500,
+    uninterruptedSeconds: 1500,
     interruptions: 0,
     damageDealt: 300,
     bossName: "Deadline Goblin",
