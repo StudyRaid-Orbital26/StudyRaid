@@ -8,7 +8,7 @@ StudyRaid uses four testing levels:
 
 | Level | Purpose | Current Method |
 | --- | --- | --- |
-| Unit testing | Verify isolated formulas and data aggregation logic | TypeScript tests for `src/utils/` |
+| Unit testing | Verify isolated formulas and data aggregation logic | TypeScript tests for `src/utils/` and the server-side Study Oracle evidence engine |
 | Integration testing | Verify modules work together across service boundaries | Mock Supabase tests for `raidService.ts` |
 | System testing | Verify the complete core product loop | Automated plan-to-analytics flow |
 | User testing | Verify usability with target students | Manual cognitive walkthrough protocol |
@@ -45,6 +45,11 @@ npm test
 | UT-10 | Unit | Analytics | Support old and new focus rows | Minutes fall back correctly | `tests/unit/analytics.test.ts` |
 | UT-11 | Unit | Analytics | Attribute module effort | Session module or linked task module is used | `tests/unit/analytics.test.ts` |
 | UT-12 | Unit | Analytics | Aggregate dashboard metrics | Weekly trend, completion, and interruption values are correct | `tests/unit/analytics.test.ts` |
+| UT-13 | Unit | Study Oracle | Enforce minimum history | One session does not produce an inferred pattern | `tests/unit/studyOracle.test.ts` |
+| UT-14 | Unit | Study Oracle | Detect small-sample patterns | Two or three sessions produce supported focus, balance, and interruption evidence | `tests/unit/studyOracle.test.ts` |
+| UT-15 | Unit | Study Oracle | Preserve planner boundary | Module workload pressure is described without exposing or selecting an individual task | `tests/unit/studyOracle.test.ts` |
+| UT-16 | Unit | Study Oracle | Validate AI output | Unknown evidence and competing task recommendations are rejected | `tests/unit/studyOracle.test.ts` |
+| UT-17 | Unit | Study Oracle | Invalidate stale cache | Changed task or session evidence produces a different source signature | `tests/unit/studyOracle.test.ts` |
 | IT-01 | Integration | Authoritative Raid RPC | Save completed raid | Client calls `complete_solo_raid` without sending damage or XP | `tests/integration/raidService.test.ts` |
 | IT-02 | Integration | Idempotent Retry | Retry the same completion | The stable completion key is reused | `tests/integration/raidService.test.ts` |
 | IT-03 | Integration | Migration Warning | Handle missing authoritative RPC | Human-readable migration guidance is returned | `tests/integration/raidService.test.ts` |
@@ -67,6 +72,10 @@ Use two authenticated clients to verify the remaining live behaviours:
 The SQL suite includes a persisted five-minute attempt whose planned duration is 15 minutes and whose `completed` flag is false. It must still deal 60 party damage, proving that actual focused time—not full timer completion—controls eligibility after the one-minute minimum.
 
 Full setup and seed instructions are in `docs/COOPERATIVE_RAIDS.md`.
+
+## Study Oracle Edge Function Testing
+
+`tests/unit/studyOracle.test.ts` validates the deterministic evidence engine and the semantic guardrails around Gemini output without requiring a network call. A deployed integration check additionally requires the `study_insight_reports` migration, a Gemini key stored in Supabase secrets, and an authenticated test user. The live check should confirm automatic generation, cache reuse, source-signature invalidation, user-isolated RLS, and graceful use of an older cached report during provider failure. Full setup is documented in `docs/STUDY_ORACLE.md`.
 
 ## User Testing Protocol
 

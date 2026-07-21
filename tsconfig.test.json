@@ -14,6 +14,10 @@
     "src/types/**/*.ts",
     "src/utils/**/*.ts",
     "src/services/**/*.ts",
+    "supabase/functions/_shared/**/*.ts",
     "tests/**/*.ts"
+  ],
+  "exclude": [
+    "src/services/studyOracleService.ts"
   ]
 }

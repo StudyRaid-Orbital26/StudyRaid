@@ -320,7 +320,7 @@ npm run typecheck
 npm test
 ```
 
-`npm run typecheck` validates the Expo/React Native TypeScript application. `npm test` compiles the lightweight test project and currently passes **18/18 tests**, covering task ranking, raid formulas, progression, analytics, week boundaries, authoritative solo-completion delegation, stable retry keys, migration-error handling, and the plan-to-analytics system loop.
+`npm run typecheck` validates the Expo/React Native TypeScript application. `npm test` compiles the lightweight test project and currently passes **23/23 tests**, covering task ranking, raid formulas, progression, analytics, Study Oracle evidence and safety boundaries, week boundaries, authoritative solo-completion delegation, stable retry keys, migration-error handling, and the plan-to-analytics system loop.
 
 Cooperative database behavior has a separate rollback-only SQL suite in `supabase/tests/cooperative_raids.sql`. It checks friend-request validation, canonical friendship creation, party ownership, invitation acceptance, contribution idempotency, five-minute partial-session damage, non-negative HP, non-member rejection, ownership transfer on leave, owner-only deletion, leaderboard privacy, private-party RLS, and blocked direct XP editing.
 
@@ -335,6 +335,18 @@ A focused live-database fixture verified the partial-session rule: a five-minute
 - Streak dates use UTC because profiles do not yet store an IANA timezone.
 - Two-device Realtime delivery and simultaneous contribution behavior should continue to be rechecked manually against a live or local Supabase instance after schema changes.
 - Fully trusted focus duration would require server-attested timer evidence beyond the present mobile MVP.
+
+## 8. AI-Personalised Study Insights with Study Oracle
+
+Study Oracle turns task and focus-session history into concise behavioural observations. It intentionally does not replace the Smart Task and Deadline Planner: the planner remains the only feature that ranks individual tasks and recommends what to work on next. Study Oracle instead explains patterns such as time-of-day focus quality, weekly module balance, workload pressure, interruption behaviour, consistency, and planning accuracy.
+
+Home displays one compact Oracle observation before the existing recommended-task card. The Analytics screen displays the full report below its summary metrics and above the supporting charts. The interface does not use chatbot controls, manual generation buttons, rating buttons, emojis, or a second task recommendation.
+
+The authenticated `generate-study-insights` Supabase Edge Function loads only the caller's RLS-protected rows. A deterministic evidence engine first calculates verified aggregates using two or more relevant records. Only module codes and aggregate facts are sent to Gemini; usernames, emails, and raw task titles are excluded. Gemini selects and explains up to three patterns using a structured JSON response, while server validation blocks unknown evidence references, unsupported quantities, emojis, and task-level recommendations.
+
+Generated reports are cached in `study_insight_reports`. A source signature invalidates the cache when relevant task or focus evidence changes; otherwise the app reuses a valid report for 24 hours. The Home and Analytics views load the cached report immediately and refresh it automatically in the background. If there is not enough evidence, the app shows a collection state without making a Gemini request.
+
+Implementation and deployment instructions are documented in [`docs/STUDY_ORACLE.md`](docs/STUDY_ORACLE.md).
 
 ## Local Setup and Build Commands
 
@@ -362,9 +374,18 @@ Run the Supabase schema:
 1. Create a Supabase project.
 2. Open the SQL Editor.
 3. Run `supabase/schema.sql`.
-4. Run every file in `supabase/migrations/` in timestamp order, through `20260719091004_friends_progress_leaderboard.sql`.
-5. Confirm the original tables plus the friendship, party, group raid, contribution, and reward-event tables exist.
+4. Run every file in `supabase/migrations/` in timestamp order, through `20260720134125_study_oracle_reports.sql`.
+5. Confirm the original tables plus the friendship, party, group raid, contribution, reward-event, and `study_insight_reports` tables exist.
 6. Confirm RLS is enabled and that `group_raids` and `group_raid_contributions` are in the `supabase_realtime` publication.
+
+Configure and deploy Study Oracle:
+
+```powershell
+npx supabase secrets set GEMINI_API_KEY=your_google_ai_studio_key
+npx supabase functions deploy generate-study-insights
+```
+
+`GEMINI_API_KEY` is a server-side Supabase secret. Do not place it in the Expo `.env` file or use an `EXPO_PUBLIC_` name. Study Oracle uses the stable, free-tier-supported `gemini-3.5-flash` model and automatically falls back to `gemini-3.1-flash-lite` during transient provider failures.
 
 Start Expo:
 

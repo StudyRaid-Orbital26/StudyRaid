@@ -29,6 +29,7 @@ import {
   savePendingGroupContribution
 } from "./src/services/groupRaidTargetStorage";
 import { saveRaidCompletion } from "./src/services/raidService";
+import { useStudyOracle } from "./src/hooks/useStudyOracle";
 import { colors } from "./src/theme/colors";
 import type { RaidResult, UserProgress } from "./src/types/raid";
 import type { GroupRaidTarget, PendingGroupContribution } from "./src/types/cooperative";
@@ -70,6 +71,12 @@ export default function App() {
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
   const [groupRaidTarget, setGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
   const [lastCompletedGroupRaidTarget, setLastCompletedGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
+  const {
+    report: studyOracleReport,
+    loading: studyOracleLoading,
+    errorMessage: studyOracleError,
+    refresh: refreshStudyOracle
+  } = useStudyOracle(session?.user.id);
 
   const loadTasks = useCallback(async () => {
     if (!session?.user.id) {
@@ -347,6 +354,7 @@ export default function App() {
       setTaskForm(initialTaskForm);
       setTaskMessage("Task created.");
       await loadTasks();
+      void refreshStudyOracle();
     }
 
     setTasksLoading(false);
@@ -370,6 +378,7 @@ export default function App() {
     } else {
       setTaskMessage("Task marked as completed.");
       await loadTasks();
+      void refreshStudyOracle();
     }
 
     setTasksLoading(false);
@@ -390,6 +399,7 @@ export default function App() {
     } else {
       setTaskMessage("Task deleted.");
       await loadTasks();
+      void refreshStudyOracle();
     }
 
     setTasksLoading(false);
@@ -430,6 +440,7 @@ export default function App() {
     } else {
       setTaskMessage("Task deadline updated.");
       await loadTasks();
+      void refreshStudyOracle();
     }
 
     setTasksLoading(false);
@@ -477,6 +488,7 @@ export default function App() {
 
     const saved = await saveRaidCompletion(session.user.id, result);
     if (saved.progress) setUserProgress(saved.progress);
+    if (saved.focusSessionId) void refreshStudyOracle();
 
     if (!groupRaidTarget || !saved.focusSessionId) return saved;
 
@@ -589,10 +601,14 @@ export default function App() {
               <DashboardScreen
                 username={username || (session.user.email ?? "Unknown user")}
                 userProgress={userProgress}
+                studyOracleReport={studyOracleReport}
+                studyOracleLoading={studyOracleLoading}
+                studyOracleError={studyOracleError}
                 onCreateTask={createTask}
                 onCompleteTask={completeTask}
                 onDeleteTask={deleteTask}
                 onLogout={handleLogout}
+                onOpenAnalytics={() => setCurrentTab("analytics")}
                 onRefreshTasks={loadTasks}
                 onRescheduleTask={rescheduleTask}
                 onStartRaid={startRaidForTask}
@@ -603,7 +619,13 @@ export default function App() {
                 tasksLoading={tasksLoading}
               />
             ) : currentTab === "analytics" ? (
-              <AnalyticsScreen userId={session.user.id} username={username || (session.user.email ?? "Unknown user")} />
+              <AnalyticsScreen
+                studyOracleError={studyOracleError}
+                studyOracleLoading={studyOracleLoading}
+                studyOracleReport={studyOracleReport}
+                userId={session.user.id}
+                username={username || (session.user.email ?? "Unknown user")}
+              />
             ) : currentTab === "friends" ? (
               <FriendsScreen userId={session.user.id} />
             ) : currentTab === "focus" && focusView === "hub" ? (
