@@ -8,24 +8,34 @@ type RaidResultScreenProps = {
   result: RaidResult;
   progress: UserProgress | null;
   saveMessage: string | null;
+  isCooperative?: boolean;
+  cooperativeBossName?: string | null;
   onBackToDashboard: () => void;
   onStartAnotherRaid: () => void;
+  onRetrySave?: () => void;
+  retrying?: boolean;
 };
 
 export function RaidResultScreen({
   result,
   progress,
   saveMessage,
+  isCooperative = false,
+  cooperativeBossName = null,
   onBackToDashboard,
-  onStartAnotherRaid
+  onStartAnotherRaid,
+  onRetrySave,
+  retrying = false
 }: RaidResultScreenProps) {
   return (
     <View style={styles.container}>
-      <View style={[styles.resultHero, result.bossDefeated ? styles.clearedHero : styles.failedHero]}>
-        <Text style={styles.eyebrow}>Solo Raid Result</Text>
-        <Text style={styles.title}>{result.bossDefeated ? "RAID CLEARED" : "RAID INCOMPLETE"}</Text>
+      <View style={[styles.resultHero, isCooperative || result.bossDefeated ? styles.clearedHero : styles.failedHero]}>
+        <Text style={styles.eyebrow}>{isCooperative ? "Cooperative Raid Result" : "Solo Raid Result"}</Text>
+        <Text style={styles.title}>{isCooperative ? "FOCUS RECORDED" : result.bossDefeated ? "RAID CLEARED" : "RAID INCOMPLETE"}</Text>
         <Text style={styles.subtitle}>
-          {result.bossDefeated
+          {isCooperative
+            ? `Your focus attempt for ${cooperativeBossName ?? "Party Titan"} was saved. Valid whole minutes are applied to the shared boss.`
+            : result.bossDefeated
             ? `${result.bossName} defeated. XP secured.`
             : "Try a shorter session or avoid interruptions next time."}
         </Text>
@@ -36,9 +46,9 @@ export function RaidResultScreen({
         <ResultRow label="Module" value={result.moduleCode ?? "Free study"} />
         <ResultRow label="Duration" value={`${Math.round(result.focusedSeconds / 60)} / ${result.durationMinutes} min`} />
         <ResultRow label="Interruptions" value={`${result.interruptions}`} />
-        <ResultRow label="Damage dealt" value={`${result.damageDealt}`} />
-        <ResultRow label="Boss defeated" value={result.bossDefeated ? "Yes" : "No"} />
-        {!result.bossDefeated ? <ResultRow label="Boss HP remaining" value={`${result.bossRemainingHp}`} /> : null}
+        {!isCooperative ? <ResultRow label="Damage dealt" value={`${result.damageDealt}`} /> : null}
+        {!isCooperative ? <ResultRow label="Boss defeated" value={result.bossDefeated ? "Yes" : "No"} /> : null}
+        {!isCooperative && !result.bossDefeated ? <ResultRow label="Boss HP remaining" value={`${result.bossRemainingHp}`} /> : null}
         <ResultRow label="XP gained" value={`${result.xpGained}`} />
         <ResultRow label="Combo" value={`x${result.comboMultiplier.toFixed(1)}`} />
         {progress ? (
@@ -52,15 +62,18 @@ export function RaidResultScreen({
       {saveMessage ? (
         <View style={styles.warningBox}>
           <Text style={styles.warningText}>{saveMessage}</Text>
+          {onRetrySave ? (
+            <PrimaryButton loading={retrying} onPress={onRetrySave} title="Retry Saved Completion" variant="secondary" />
+          ) : null}
         </View>
       ) : null}
 
       <View style={styles.actions}>
-        <PrimaryButton onPress={onBackToDashboard} style={styles.actionButton} title="Back to Dashboard" />
+        <PrimaryButton onPress={onBackToDashboard} style={styles.actionButton} title={isCooperative ? "Back to Party" : "Back to Raid Types"} />
         <PrimaryButton
           onPress={onStartAnotherRaid}
           style={styles.actionButton}
-          title="Start Another Raid"
+          title={isCooperative ? "Start Another Party Focus" : "Start Another Raid"}
           variant="secondary"
         />
       </View>
@@ -144,6 +157,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     borderRadius: 8,
     borderWidth: 1,
+    gap: 10,
     padding: 12
   },
   warningText: {

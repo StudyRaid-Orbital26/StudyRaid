@@ -19,11 +19,14 @@ export type RaidState = {
 };
 
 export type RaidResult = {
+  completionKey: string;
+  intendedGroupRaidId: string | null;
   taskId: string | null;
   taskTitle: string;
   moduleCode: string | null;
   durationMinutes: number;
   focusedSeconds: number;
+  uninterruptedSeconds: number;
   interruptions: number;
   damageDealt: number;
   bossName: string;
@@ -55,4 +58,6 @@ export type UserProgress = {
 export type RaidSaveResult = {
   progress: UserProgress | null;
   errorMessage: string | null;
+  focusSessionId: string | null;
+  retryable?: boolean;
 };

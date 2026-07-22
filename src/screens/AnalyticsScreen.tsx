@@ -7,18 +7,23 @@ import { AppLogo } from "../components/AppLogo";
 import { FocusConsistencyCard } from "../components/FocusConsistencyCard";
 import { ModuleBreakdownCard } from "../components/ModuleBreakdownCard";
 import { PrimaryButton } from "../components/PrimaryButton";
+import { StudyOracleCard } from "../components/StudyOracleCard";
 import { TaskCompletionCard } from "../components/TaskCompletionCard";
 import { WeeklyStudyChart } from "../components/WeeklyStudyChart";
 import { XpBar } from "../components/XpBar";
 import { colors } from "../theme/colors";
 import type { FocusSession } from "../types/focusSession";
 import type { UserProgress } from "../types/raid";
+import type { StudyOracleReport } from "../types/studyOracle";
 import type { Task } from "../types/task";
 import { buildProductivityAnalytics, formatMinutes } from "../utils/analytics";
 
 type AnalyticsScreenProps = {
   userId: string;
   username: string;
+  studyOracleReport: StudyOracleReport | null;
+  studyOracleLoading: boolean;
+  studyOracleError: string;
 };
 
 type FocusSessionRow = Partial<FocusSession> & {
@@ -28,7 +33,13 @@ type FocusSessionRow = Partial<FocusSession> & {
   created_at: string;
 };
 
-export function AnalyticsScreen({ userId, username }: AnalyticsScreenProps) {
+export function AnalyticsScreen({
+  userId,
+  username,
+  studyOracleReport,
+  studyOracleLoading,
+  studyOracleError
+}: AnalyticsScreenProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sessions, setSessions] = useState<FocusSession[]>([]);
   const [userProgress, setUserProgress] = useState<UserProgress | null>(null);
@@ -118,6 +129,12 @@ export function AnalyticsScreen({ userId, username }: AnalyticsScreenProps) {
               helper="this week"
             />
           </View>
+
+          <StudyOracleCard
+            errorMessage={studyOracleError}
+            loading={studyOracleLoading}
+            report={studyOracleReport}
+          />
 
           {!hasSessions ? (
             <View style={styles.emptyBanner}>

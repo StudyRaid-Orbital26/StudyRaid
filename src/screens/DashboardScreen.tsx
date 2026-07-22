@@ -5,11 +5,13 @@ import { AppInput } from "../components/AppInput";
 import { AppLogo } from "../components/AppLogo";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { RecommendedTaskCard } from "../components/RecommendedTaskCard";
+import { StudyOraclePreview } from "../components/StudyOraclePreview";
 import { TaskCard } from "../components/TaskCard";
 import { TaskForm } from "../components/TaskForm";
 import { XpBar } from "../components/XpBar";
 import { colors } from "../theme/colors";
 import type { UserProgress } from "../types/raid";
+import type { StudyOracleReport } from "../types/studyOracle";
 import type { Task, TaskFormValues, TaskStatus } from "../types/task";
 import { getRecommendedTask, rankTasks } from "../utils/taskRanking";
 
@@ -22,6 +24,9 @@ type DashboardScreenProps = {
   tasks: Task[];
   tasksLoading: boolean;
   taskMessage: string;
+  studyOracleReport: StudyOracleReport | null;
+  studyOracleLoading: boolean;
+  studyOracleError: string;
   onTaskFormChange: (values: TaskFormValues) => void;
   onCreateTask: () => void;
   onRefreshTasks: () => void;
@@ -29,6 +34,7 @@ type DashboardScreenProps = {
   onDeleteTask: (taskId: string) => void;
   onRescheduleTask: (taskId: string, deadlineDate: string, deadlineTime: string) => void;
   onStartRaid: (taskId: string) => void;
+  onOpenAnalytics: () => void;
   onLogout: () => void;
 };
 
@@ -41,6 +47,9 @@ export function DashboardScreen({
   tasks,
   tasksLoading,
   taskMessage,
+  studyOracleReport,
+  studyOracleLoading,
+  studyOracleError,
   onTaskFormChange,
   onCreateTask,
   onRefreshTasks,
@@ -48,6 +57,7 @@ export function DashboardScreen({
   onDeleteTask,
   onRescheduleTask,
   onStartRaid,
+  onOpenAnalytics,
   onLogout
 }: DashboardScreenProps) {
   const [moduleFilter, setModuleFilter] = useState("");
@@ -82,6 +92,13 @@ export function DashboardScreen({
           <XpBar level={userProgress.level} totalXp={userProgress.total_xp} />
         ) : null}
       </View>
+
+      <StudyOraclePreview
+        errorMessage={studyOracleError}
+        loading={studyOracleLoading}
+        onOpenAnalytics={onOpenAnalytics}
+        report={studyOracleReport}
+      />
 
       <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
 

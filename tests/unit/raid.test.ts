@@ -37,6 +37,8 @@ test("unit/raid builds a complete raid result and calculates XP", () => {
   const task = makeTask({ priority: "high" });
   const boss = generateBossForTask(task, 25, now);
   const result = buildRaidResult({
+    completionKey: "11111111-1111-4111-8111-111111111111",
+    intendedGroupRaidId: null,
     boss,
     task,
     durationMinutes: 25,
