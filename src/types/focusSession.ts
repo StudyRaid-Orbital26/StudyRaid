@@ -12,4 +12,5 @@ export type FocusSession = {
   duration_seconds?: number | null;
   interrupted?: boolean | null;
   created_at: string;
+  intended_group_raid_id?: string | null;
 };

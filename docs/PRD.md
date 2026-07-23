@@ -399,7 +399,7 @@ Acceptance criteria:
 
 The app turns task and focus session history into meaningful summaries, charts, and personalised study suggestions.
 
-For the Orbital version, insights will first be generated using deterministic rule-based templates. This ensures that insights are explainable, testable, and based only on the user's stored data. If time permits, an external AI model may be added as an extension to rewrite or enhance these insights in more natural language.
+For the Orbital version, Study Oracle uses a hybrid pipeline. Deterministic code extracts explainable evidence from the user's stored data, then a Gemini model selects and interprets up to three supported patterns. The server validates every evidence reference and keeps the Smart Task and Deadline Planner as the only individual-task recommendation system.
 
 Functional requirements:
 
@@ -1202,8 +1202,8 @@ These decisions should be confirmed during early implementation:
 3. Should XP be awarded for task completion, focus sessions, or both?
 4. Should streaks require any study session, or a minimum number of focused minutes?
 5. Should group raids be invite-code based or manually managed through usernames or emails?
-6. Should AI insights use an external model, rule-based insight templates, or a hybrid approach?
-7. What minimum analytics history is needed before showing personalised insights?
+6. Resolved: AI insights use a hybrid approach with deterministic evidence extraction and a real external Gemini API call.
+7. Resolved: the MVP begins with two supporting records, with confidence increasing when three or more records support the pattern.
 8. Should solo raids and group raids use the same boss and damage formulas?
 9. Should inactive group members affect raid difficulty?
 

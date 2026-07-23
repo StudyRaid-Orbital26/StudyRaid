@@ -27,6 +27,8 @@ test("system/coreLoop covers plan -> recommend -> raid -> persist -> analytics",
 
   const boss = generateBossForTask(recommended, 25, now);
   const raidResult = buildRaidResult({
+    completionKey: "22222222-2222-4222-8222-222222222222",
+    intendedGroupRaidId: null,
     boss,
     task: recommended,
     durationMinutes: 25,
@@ -39,29 +41,32 @@ test("system/coreLoop covers plan -> recommend -> raid -> persist -> analytics",
 
   const savedFocusSessions: FocusSession[] = [];
   const client = new MockSupabaseClient({
-    insert: {
-      focus_sessions: (payload) => {
-        const row = payload as FocusSession;
+    rpc: {
+      complete_solo_raid: (payload) => {
+        const args = payload as Record<string, unknown>;
         savedFocusSessions.push({
           id: "saved-focus",
-          user_id: row.user_id,
-          task_id: row.task_id,
-          module_code: row.module_code,
-          planned_minutes: row.planned_minutes,
-          actual_minutes: row.actual_minutes,
-          completed: row.completed,
-          interruption_count: row.interruption_count,
-          duration_seconds: row.duration_seconds,
-          started_at: row.started_at,
-          ended_at: row.ended_at,
-          interrupted: row.interrupted,
-          created_at: row.ended_at ?? row.started_at
+          user_id: "user-1",
+          task_id: args.p_task_id as string,
+          module_code: "CS2100",
+          planned_minutes: args.p_duration_minutes as number,
+          actual_minutes: 25,
+          completed: true,
+          interruption_count: args.p_interruptions as number,
+          duration_seconds: args.p_focused_seconds as number,
+          started_at: args.p_started_at as string,
+          ended_at: args.p_ended_at as string,
+          interrupted: false,
+          created_at: args.p_ended_at as string
         });
-        return { error: null };
+        return {
+          data: {
+            focus_session_id: "saved-focus",
+            progress: makeUserProgress({ total_xp: 135, level: 2, last_study_date: "2026-06-23" })
+          },
+          error: null
+        };
       }
-    },
-    maybeSingle: {
-      user_progress: () => ({ data: makeUserProgress({ total_xp: 80, last_study_date: "2026-06-22" }), error: null })
     }
   });
 

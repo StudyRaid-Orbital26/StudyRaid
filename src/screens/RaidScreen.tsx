@@ -8,6 +8,7 @@ import { colors } from "../theme/colors";
 import type { Boss, RaidResult, RaidSaveResult } from "../types/raid";
 import type { Task } from "../types/task";
 import { buildRaidResult, buildRaidState, generateBossForTask } from "../utils/raid";
+import { createCompletionKey } from "../utils/identity";
 import { RaidResultScreen } from "./RaidResultScreen";
 
 type RaidScreenProps = {
@@ -16,6 +17,14 @@ type RaidScreenProps = {
   onInitialTaskConsumed: () => void;
   onCompleteRaid: (result: RaidResult) => Promise<RaidSaveResult>;
   onBackToDashboard: () => void;
+  onBackToParty?: () => void;
+  onStartAnotherGroupRaid?: () => void;
+  groupRaidLabel?: string | null;
+  groupRaidId?: string | null;
+  groupBossName?: string | null;
+  groupBossCurrentHp?: number | null;
+  groupBossMaxHp?: number | null;
+  onCancelGroupRaidTarget?: () => void;
 };
 
 type RaidMode = "setup" | "active" | "result";
@@ -27,7 +36,15 @@ export function RaidScreen({
   initialTaskId,
   onInitialTaskConsumed,
   onCompleteRaid,
-  onBackToDashboard
+  onBackToDashboard,
+  onBackToParty,
+  onStartAnotherGroupRaid,
+  groupRaidLabel = null,
+  groupRaidId = null,
+  groupBossName = null,
+  groupBossCurrentHp = null,
+  groupBossMaxHp = null,
+  onCancelGroupRaidTarget
 }: RaidScreenProps) {
   const availableTasks = useMemo(() => tasks.filter((task) => task.status !== "completed"), [tasks]);
   const [mode, setMode] = useState<RaidMode>("setup");
@@ -39,13 +56,16 @@ export function RaidScreen({
   const [interruptions, setInterruptions] = useState(0);
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<RaidResult | null>(null);
-  const [saveState, setSaveState] = useState<RaidSaveResult>({ progress: null, errorMessage: null });
+  const [saveState, setSaveState] = useState<RaidSaveResult>({ progress: null, focusSessionId: null, errorMessage: null });
   const [saving, setSaving] = useState(false);
   const [interruptionMessage, setInterruptionMessage] = useState("");
+  const [confirmingEarlyEnd, setConfirmingEarlyEnd] = useState(false);
   const startTimeRef = useRef<Date | null>(null);
+  const completionKeyRef = useRef(createCompletionKey());
   const finishingRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
   const lastInterruptionAtRef = useRef(0);
+  const pausedBeforeEndConfirmationRef = useRef(false);
 
   const selectedTask = availableTasks.find((task) => task.id === selectedTaskId) ?? null;
   const raidState = boss ? buildRaidState(boss, elapsedSeconds, uninterruptedSeconds, interruptions) : null;
@@ -117,8 +137,10 @@ export function RaidScreen({
     setInterruptions(0);
     setPaused(false);
     setInterruptionMessage("");
+    setConfirmingEarlyEnd(false);
     setResult(null);
-    setSaveState({ progress: null, errorMessage: null });
+    completionKeyRef.current = createCompletionKey();
+    setSaveState({ progress: null, focusSessionId: null, errorMessage: null });
     setMode("active");
   }
 
@@ -129,6 +151,8 @@ export function RaidScreen({
     setPaused(true);
 
     const nextResult = buildRaidResult({
+      completionKey: completionKeyRef.current,
+      intendedGroupRaidId: groupRaidId,
       boss,
       task: selectedTask,
       durationMinutes,
@@ -140,11 +164,36 @@ export function RaidScreen({
 
     setResult(nextResult);
     setMode("result");
+    await persistResult(nextResult);
+    startTimeRef.current = null;
+  }
+
+  function requestFinishRaid() {
+    if (!groupRaidId || elapsedSeconds >= plannedSeconds) {
+      void finishRaid();
+      return;
+    }
+
+    pausedBeforeEndConfirmationRef.current = paused;
+    setPaused(true);
+    setConfirmingEarlyEnd(true);
+  }
+
+  function keepFocusing() {
+    setConfirmingEarlyEnd(false);
+    setPaused(pausedBeforeEndConfirmationRef.current);
+  }
+
+  function confirmEarlyEnd() {
+    setConfirmingEarlyEnd(false);
+    void finishRaid();
+  }
+
+  async function persistResult(resultToSave: RaidResult) {
     setSaving(true);
-    const saved = await onCompleteRaid(nextResult);
+    const saved = await onCompleteRaid(resultToSave);
     setSaveState(saved);
     setSaving(false);
-    startTimeRef.current = null;
   }
 
   function resetForAnotherRaid() {
@@ -155,12 +204,14 @@ export function RaidScreen({
     setInterruptions(0);
     setPaused(false);
     setInterruptionMessage("");
+    setConfirmingEarlyEnd(false);
     setResult(null);
-    setSaveState({ progress: null, errorMessage: null });
+    setSaveState({ progress: null, focusSessionId: null, errorMessage: null });
     setMode("setup");
   }
 
   if (mode === "result" && result) {
+    const cooperativeResult = Boolean(result.intendedGroupRaidId);
     return (
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {saving ? (
@@ -170,10 +221,14 @@ export function RaidScreen({
           </View>
         ) : null}
         <RaidResultScreen
-          onBackToDashboard={onBackToDashboard}
-          onStartAnotherRaid={resetForAnotherRaid}
+          cooperativeBossName={groupBossName ?? "Party Titan"}
+          isCooperative={cooperativeResult}
+          onBackToDashboard={cooperativeResult && onBackToParty ? onBackToParty : onBackToDashboard}
+          onStartAnotherRaid={cooperativeResult && onStartAnotherGroupRaid ? onStartAnotherGroupRaid : resetForAnotherRaid}
+          onRetrySave={saveState.errorMessage && saveState.retryable !== false ? () => void persistResult(result) : undefined}
           progress={saveState.progress}
           result={result}
+          retrying={saving}
           saveMessage={saveState.errorMessage}
         />
       </ScrollView>
@@ -185,7 +240,15 @@ export function RaidScreen({
 
     return (
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <BattleCard boss={boss} bossRemainingHp={raidState.bossRemainingHp} />
+        <BattleCard
+          boss={boss}
+          bossRemainingHp={raidState.bossRemainingHp}
+          cooperativeBoss={groupRaidId ? {
+            name: groupBossName ?? "Party Titan",
+            currentHp: groupBossCurrentHp ?? undefined,
+            maxHp: groupBossMaxHp ?? undefined
+          } : null}
+        />
 
         <View style={styles.timerCard}>
           <Text style={styles.timerLabel}>{paused ? "Paused" : "Focus Timer"}</Text>
@@ -209,28 +272,43 @@ export function RaidScreen({
           interruptions={interruptions}
         />
 
-        <View style={styles.actions}>
-          <PrimaryButton
-            onPress={() => {
-              setPaused((current) => {
-                const nextPaused = !current;
-                if (!nextPaused) {
-                  setInterruptionMessage("");
-                }
-                return nextPaused;
-              });
-            }}
-            style={styles.actionButton}
-            title={paused ? "Resume Session" : "Pause Session"}
-            variant="secondary"
-          />
-          <PrimaryButton
-            onPress={() => void finishRaid()}
-            style={styles.actionButton}
-            title="End Raid"
-            variant="danger"
-          />
-        </View>
+        {confirmingEarlyEnd ? (
+          <View accessibilityLiveRegion="polite" style={styles.endConfirmation}>
+            <Text style={styles.endConfirmationEyebrow}>End Party Focus early?</Text>
+            <Text style={styles.endConfirmationText}>
+              {elapsedSeconds < 60
+                ? "Party damage requires at least one focused minute. This attempt will still be saved, but it will not damage the shared boss."
+                : `Your ${Math.floor(elapsedSeconds / 60)} focused minute${Math.floor(elapsedSeconds / 60) === 1 ? "" : "s"} will be saved and converted into party damage.`}
+            </Text>
+            <View style={styles.actions}>
+              <PrimaryButton onPress={keepFocusing} style={styles.actionButton} title="Keep Focusing" variant="secondary" />
+              <PrimaryButton onPress={confirmEarlyEnd} style={styles.actionButton} title="End Party Focus" variant="danger" />
+            </View>
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <PrimaryButton
+              onPress={() => {
+                setPaused((current) => {
+                  const nextPaused = !current;
+                  if (!nextPaused) {
+                    setInterruptionMessage("");
+                  }
+                  return nextPaused;
+                });
+              }}
+              style={styles.actionButton}
+              title={paused ? "Resume Session" : "Pause Session"}
+              variant="secondary"
+            />
+            <PrimaryButton
+              onPress={requestFinishRaid}
+              style={styles.actionButton}
+              title="End Raid"
+              variant="danger"
+            />
+          </View>
+        )}
       </ScrollView>
     );
   }
@@ -238,12 +316,18 @@ export function RaidScreen({
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.hero}>
-        <Text style={styles.eyebrow}>Solo Raid</Text>
+        <Text style={styles.eyebrow}>{groupRaidLabel ? "Party Focus" : "Solo Raid"}</Text>
         <Text style={styles.title}>Dungeon Focus Run</Text>
         <Text style={styles.subtitle}>
-          Choose a task, start the timer, and convert focused minutes into raid damage.
+          {groupRaidLabel
+            ? `Focus for at least one minute. Your actual focused time will contribute to ${groupRaidLabel}.`
+            : "Choose a task, start the timer, and convert focused minutes into raid damage."}
         </Text>
       </View>
+      <PrimaryButton onPress={onBackToDashboard} title="Back to Raid Types" variant="secondary" />
+      {groupRaidLabel && onCancelGroupRaidTarget ? (
+        <PrimaryButton onPress={onCancelGroupRaidTarget} title="Use Solo Raid Instead" variant="secondary" />
+      ) : null}
 
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Session Length</Text>
@@ -471,6 +555,24 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flexGrow: 1
+  },
+  endConfirmation: {
+    backgroundColor: "#fff7e0",
+    borderColor: colors.gold,
+    borderRadius: 8,
+    borderWidth: 2,
+    gap: 8,
+    padding: 14
+  },
+  endConfirmationEyebrow: {
+    color: colors.navy,
+    fontSize: 16,
+    fontWeight: "900"
+  },
+  endConfirmationText: {
+    color: colors.navyMuted,
+    fontSize: 13,
+    lineHeight: 19
   },
   savingBox: {
     alignItems: "center",

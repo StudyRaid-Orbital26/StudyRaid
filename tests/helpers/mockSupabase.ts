@@ -6,11 +6,13 @@ type QueryResult = {
 type InsertHandler = (payload: unknown) => QueryResult;
 type MaybeSingleHandler = () => QueryResult;
 type UpsertHandler = (payload: unknown) => QueryResult;
+type RpcHandler = (payload: unknown) => QueryResult;
 
 type MockConfig = {
   insert?: Record<string, InsertHandler | InsertHandler[]>;
   maybeSingle?: Record<string, MaybeSingleHandler>;
   upsert?: Record<string, UpsertHandler>;
+  rpc?: Record<string, RpcHandler>;
 };
 
 export type MockCall = {
@@ -31,6 +33,12 @@ export class MockSupabaseClient {
 
   from(table: string) {
     return new MockQuery(this, table);
+  }
+
+  rpc(functionName: string, payload: unknown) {
+    this.calls.push({ table: functionName, operation: "rpc", payload });
+    const result = this.config.rpc?.[functionName]?.(payload) ?? { data: null, error: null };
+    return Promise.resolve({ data: result.data ?? null, error: result.error ?? null });
   }
 
   resolveInsert(table: string, payload: unknown): QueryResult {
