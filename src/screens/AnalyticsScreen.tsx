@@ -4,9 +4,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { supabase } from "../../lib/supabase";
 import { AnalyticsSummaryCard } from "../components/AnalyticsSummaryCard";
 import { AppLogo } from "../components/AppLogo";
+import { DecorativeRail } from "../components/DecorativeRail";
 import { FocusConsistencyCard } from "../components/FocusConsistencyCard";
 import { ModuleBreakdownCard } from "../components/ModuleBreakdownCard";
 import { PrimaryButton } from "../components/PrimaryButton";
+import { SectionBanner } from "../components/SectionBanner";
+import { SectionDivider } from "../components/SectionDivider";
 import { StudyOracleCard } from "../components/StudyOracleCard";
 import { TaskCompletionCard } from "../components/TaskCompletionCard";
 import { WeeklyStudyChart } from "../components/WeeklyStudyChart";
@@ -103,6 +106,8 @@ export function AnalyticsScreen({
         ) : null}
       </View>
 
+      <DecorativeRail />
+
       {loading ? (
         <View style={styles.stateBox}>
           <ActivityIndicator color={colors.teal} />
@@ -119,6 +124,7 @@ export function AnalyticsScreen({
 
       {!loading && !errorMessage ? (
         <>
+          <SectionBanner title="Overview" />
           <View style={styles.summaryGrid}>
             <AnalyticsSummaryCard label="Today" value={formatMinutes(analytics.totals.todayMinutes)} helper="study time" />
             <AnalyticsSummaryCard label="This week" value={formatMinutes(analytics.totals.weekMinutes)} helper="study time" />
@@ -143,7 +149,11 @@ export function AnalyticsScreen({
             </View>
           ) : null}
 
+          <SectionDivider />
+          <SectionBanner title="Module Breakdown" />
           <ModuleBreakdownCard modules={analytics.moduleEffort} />
+          <SectionDivider />
+          <SectionBanner title="Task Progress" />
           <TaskCompletionCard hasTasks={hasTasks} stats={analytics.taskCompletion} />
           <WeeklyStudyChart data={analytics.weeklyTrend} />
           <FocusConsistencyCard
@@ -216,8 +226,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between"
   },
   hero: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.gold,
     borderRadius: 8,
+    borderWidth: 1,
     padding: 18
   },
   heroUsername: {

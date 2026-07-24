@@ -93,7 +93,7 @@ function getDurationAdjustment(task: Task, diffMs: number) {
 }
 
 function getRecommendationReason(task: Task, isOverdue: boolean, diffMs: number) {
-  if (isOverdue) return "Overdue task";
+  if (isOverdue) return null;
   if (task.priority === "urgent" && diffMs <= 3 * dayMs) return "Urgent deadline approaching";
   if ((task.priority === "high" || task.priority === "urgent") && diffMs <= 7 * dayMs) {
     return "Due soon and high priority";

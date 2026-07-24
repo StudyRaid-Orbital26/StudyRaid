@@ -72,12 +72,12 @@ const styles = StyleSheet.create({
     color: colors.gold
   },
   xpLabelDark: {
-    color: "#dbeafe"
+    color: "#e8e0d0"
   },
   trackDark: {
     backgroundColor: "rgba(255,255,255,0.2)"
   },
   totalXpLabelDark: {
-    color: "#dbeafe"
+    color: "#e8e0d0"
   }
 });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import type { RankedTask } from "../utils/taskRanking";
@@ -109,6 +109,9 @@ export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: Tas
 
       {overdue && rescheduling ? (
         <View style={styles.reschedulePanel}>
+          <Pressable onPress={() => setRescheduling(false)} style={styles.rescheduleBack}>
+            <Text style={styles.rescheduleBackText}>← Back</Text>
+          </Pressable>
           <Text style={styles.rescheduleTitle}>Choose New Deadline</Text>
           <View style={styles.rescheduleRow}>
             <AppInput
@@ -128,20 +131,11 @@ export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: Tas
               value={rescheduleTime}
             />
           </View>
-          <View style={styles.actions}>
-            <PrimaryButton
-              onPress={() => onReschedule(task.id, rescheduleDate, rescheduleTime)}
-              style={styles.actionButton}
-              title="Save Deadline"
-              variant="secondary"
-            />
-            <PrimaryButton
-              onPress={() => setRescheduling(false)}
-              style={styles.actionButton}
-              title="Cancel"
-              variant="secondary"
-            />
-          </View>
+          <PrimaryButton
+            onPress={() => onReschedule(task.id, rescheduleDate, rescheduleTime)}
+            style={styles.rescheduleSave}
+            title="Save"
+          />
         </View>
       ) : null}
 
@@ -155,11 +149,11 @@ export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: Tas
           />
         ) : null}
 
-        {overdue ? (
+        {overdue && !rescheduling ? (
           <PrimaryButton
             onPress={handleStartReschedule}
             style={styles.actionButton}
-            title={rescheduling ? "Change Deadline" : "Reschedule"}
+            title="Reschedule"
             variant="secondary"
           />
         ) : null}
@@ -310,9 +304,10 @@ const styles = StyleSheet.create({
   },
   rescheduleTitle: {
     color: colors.navy,
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: "800",
-    marginBottom: 10
+    marginBottom: 10,
+    marginTop: 8
   },
   rescheduleRow: {
     flexDirection: "row",
@@ -328,5 +323,19 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flexGrow: 1
+  },
+  rescheduleBack: {
+    alignSelf: "flex-start",
+    paddingBottom: 8
+  },
+  rescheduleBackText: {
+    color: colors.teal,
+    fontSize: 13,
+    fontWeight: "800"
+  },
+  rescheduleSave: {
+    alignSelf: "center",
+    marginTop: 4,
+    minWidth: 120
   }
 });
