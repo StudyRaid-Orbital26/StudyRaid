@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -304,10 +305,10 @@ export default function App() {
     return deadline.toISOString();
   }
 
-  async function createTask() {
+  async function createTask(): Promise<boolean> {
     if (!session?.user.id) {
       setTaskMessage("You must be logged in to create a task.");
-      return;
+      return false;
     }
 
     const trimmedTitle = taskForm.title.trim();
@@ -317,22 +318,22 @@ export default function App() {
 
     if (!trimmedTitle) {
       setTaskMessage("Please enter a task title.");
-      return;
+      return false;
     }
 
     if (!trimmedModule) {
       setTaskMessage("Please enter a module code.");
-      return;
+      return false;
     }
 
     if (!deadlineAt) {
       setTaskMessage("Use deadline date YYYY-MM-DD and time HH:MM, for example 2026-06-15 and 23:59.");
-      return;
+      return false;
     }
 
     if (!Number.isFinite(estimatedMinutes) || estimatedMinutes <= 0) {
       setTaskMessage("Estimated duration must be positive, for example 90 or 2h.");
-      return;
+      return false;
     }
 
     setTasksLoading(true);
@@ -350,14 +351,16 @@ export default function App() {
 
     if (error) {
       setTaskMessage(error.message);
-    } else {
-      setTaskForm(initialTaskForm);
-      setTaskMessage("Task created.");
-      await loadTasks();
-      void refreshStudyOracle();
+      setTasksLoading(false);
+      return false;
     }
 
+    setTaskForm(initialTaskForm);
+    setTaskMessage("Task created.");
+    await loadTasks();
+    void refreshStudyOracle();
     setTasksLoading(false);
+    return true;
   }
 
   async function completeTask(taskId: string) {
@@ -590,7 +593,13 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ImageBackground
+      source={require("./assets/background.png")}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <View style={styles.overlay} />
+      <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboardView}
@@ -723,12 +732,19 @@ export default function App() {
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  background: {
+    flex: 1
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0, 0, 0, 0.25)"
+  },
   safeArea: {
-    backgroundColor: colors.background,
     flex: 1
   },
   keyboardView: {

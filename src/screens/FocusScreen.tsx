@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   timerStatus: {
-    color: "#dbeafe",
+    color: "#e8e0d0",
     fontSize: 14,
     textAlign: "center"
   },

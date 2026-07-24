@@ -13,7 +13,6 @@ export function ModuleBreakdownCard({ modules }: ModuleBreakdownCardProps) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>Module Breakdown</Text>
       {modules.length === 0 ? (
         <Text style={styles.emptyText}>Study sessions linked to modules will appear here.</Text>
       ) : (
@@ -42,12 +41,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     padding: 16
-  },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "800",
-    marginBottom: 14
   },
   rows: {
     gap: 14

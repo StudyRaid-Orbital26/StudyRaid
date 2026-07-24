@@ -20,19 +20,17 @@ const priorityXpBonus: Record<Task["priority"], number> = {
 
 const bossTemplateByPriority: Record<
   Task["priority"],
-  Pick<Boss, "name" | "emoji" | "spriteKey" | "difficultyLabel">
+  Pick<Boss, "name" | "spriteKey" | "difficultyLabel">
 > = {
-  low: { name: "Slime King", emoji: "S", spriteKey: "slime-king", difficultyLabel: "Easy" },
+  low: { name: "Slime King", spriteKey: "slime-king", difficultyLabel: "Easy" },
   medium: {
     name: "Deadline Goblin",
-    emoji: "G",
     spriteKey: "deadline-goblin",
     difficultyLabel: "Medium"
   },
-  high: { name: "Exam Dragon", emoji: "D", spriteKey: "exam-dragon", difficultyLabel: "Hard" },
+  high: { name: "Exam Dragon", spriteKey: "exam-dragon", difficultyLabel: "Hard" },
   urgent: {
     name: "Assignment Wraith",
-    emoji: "W",
     spriteKey: "assignment-wraith",
     difficultyLabel: "Urgent"
   }
@@ -47,7 +45,6 @@ export function generateBossForTask(task: Task | null, durationMinutes: number, 
     ? bossTemplateByPriority[task.priority]
     : {
         name: "Focus Phantom",
-        emoji: "P",
         spriteKey: "focus-phantom" as const,
         difficultyLabel: "Normal" as const
       };

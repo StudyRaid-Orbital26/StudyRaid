@@ -2,7 +2,6 @@ import type { Task } from "./task";
 
 export type Boss = {
   name: string;
-  emoji: string;
   spriteKey: "slime-king" | "deadline-goblin" | "exam-dragon" | "assignment-wraith" | "focus-phantom";
   difficultyLabel: "Easy" | "Medium" | "Hard" | "Urgent" | "Normal";
   maxHp: number;

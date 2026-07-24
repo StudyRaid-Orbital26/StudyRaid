@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BattleCard } from "../components/BattleCard";
+import { DecorativeRail } from "../components/DecorativeRail";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { RaidStatsCard } from "../components/RaidStatsCard";
+import { SectionDivider } from "../components/SectionDivider";
 import { colors } from "../theme/colors";
 import type { Boss, RaidResult, RaidSaveResult } from "../types/raid";
 import type { Task } from "../types/task";
@@ -262,8 +264,8 @@ export function RaidScreen({
 
         <View style={styles.taskCard}>
           <Text style={styles.taskLabel}>Current Task</Text>
-          <Text style={styles.taskTitle}>{selectedTask?.title ?? "Free study raid"}</Text>
-          <Text style={styles.taskMeta}>{selectedTask?.module_code ?? "No module selected"}</Text>
+          <Text style={styles.taskTitle}>{selectedTask?.title ?? "Free Study"}</Text>
+          {selectedTask?.module_code ? <Text style={styles.taskMeta}>{selectedTask.module_code}</Text> : null}
         </View>
 
         <RaidStatsCard
@@ -329,6 +331,8 @@ export function RaidScreen({
         <PrimaryButton onPress={onCancelGroupRaidTarget} title="Use Solo Raid Instead" variant="secondary" />
       ) : null}
 
+      <DecorativeRail />
+
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Session Length</Text>
         <View style={styles.optionRow}>
@@ -356,7 +360,7 @@ export function RaidScreen({
             style={[styles.taskOption, selectedTaskId === null && styles.optionSelected]}
           >
             <Text style={[styles.taskOptionCode, selectedTaskId === null && styles.optionTextSelected]}>
-              Free raid
+              Free Raid
             </Text>
             <Text style={[styles.taskOptionTitle, selectedTaskId === null && styles.optionTextSelected]}>
               Study without linking a task
@@ -386,6 +390,7 @@ export function RaidScreen({
         ) : null}
       </View>
 
+      <SectionDivider />
       <PrimaryButton onPress={startRaid} title="Start Raid" />
     </ScrollView>
   );
@@ -398,8 +403,10 @@ const styles = StyleSheet.create({
     paddingBottom: 40
   },
   hero: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.gold,
     borderRadius: 8,
+    borderWidth: 1,
     padding: 18
   },
   eyebrow: {
@@ -416,7 +423,7 @@ const styles = StyleSheet.create({
     fontWeight: "900"
   },
   subtitle: {
-    color: "#dbeafe",
+    color: "#e8e0d0",
     fontSize: 14,
     lineHeight: 20,
     marginTop: 8
@@ -516,7 +523,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0
   },
   timerSubtext: {
-    color: "#dbeafe",
+    color: "#e8e0d0",
     fontSize: 13,
     fontWeight: "700",
     marginTop: 8,

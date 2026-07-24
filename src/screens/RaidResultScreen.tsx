@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     fontWeight: "900"
   },
   subtitle: {
-    color: "#dbeafe",
+    color: "#e8e0d0",
     fontSize: 14,
     lineHeight: 20,
     marginTop: 8
