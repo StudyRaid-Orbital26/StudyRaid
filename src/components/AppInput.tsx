@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.navyMuted,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: "700",
     marginBottom: 7
   },
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 8,
     borderWidth: 1,
-    color: colors.text,
+    color: "#0f172a",
     fontSize: 16,
     minHeight: 46,
     paddingHorizontal: 13,

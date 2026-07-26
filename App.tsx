@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -14,6 +14,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "./lib/supabase";
+import { LevelUpModal } from "./src/components/LevelUpModal";
 import { AuthScreen, type AuthMode } from "./src/screens/AuthScreen";
 import { AnalyticsScreen } from "./src/screens/AnalyticsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
@@ -35,6 +36,7 @@ import { colors } from "./src/theme/colors";
 import type { RaidResult, UserProgress } from "./src/types/raid";
 import type { GroupRaidTarget, PendingGroupContribution } from "./src/types/cooperative";
 import type { Task, TaskFormValues } from "./src/types/task";
+import { getAchievementTitle } from "./src/utils/achievements";
 import { getEffectiveTaskStatus } from "./src/utils/taskRanking";
 
 const initialTaskForm: TaskFormValues = {
@@ -52,6 +54,8 @@ type FocusView = "hub" | "parties" | "timer";
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [initialising, setInitialising] = useState(true);
+  const [showLevelUp, setShowLevelUp] = useState(false);
+  const [levelUpData, setLevelUpData] = useState<{ level: number; newAchievement: string | null }>({ level: 1, newAchievement: null });
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,6 +73,7 @@ export default function App() {
   const [raidScreenKey, setRaidScreenKey] = useState(0);
   const [initialRaidTaskId, setInitialRaidTaskId] = useState<string | null>(null);
   const [userProgress, setUserProgress] = useState<UserProgress | null>(null);
+  const prevLevelRef = useRef<number | null>(null);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
   const [groupRaidTarget, setGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
   const [lastCompletedGroupRaidTarget, setLastCompletedGroupRaidTarget] = useState<GroupRaidTarget | null>(null);
@@ -136,6 +141,24 @@ export default function App() {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!userProgress) return;
+    const newLevel = userProgress.level;
+    const prevLevel = prevLevelRef.current;
+
+    if (prevLevel !== null && newLevel > prevLevel) {
+      const prevTitle = getAchievementTitle(prevLevel);
+      const newTitle = getAchievementTitle(newLevel);
+      setLevelUpData({
+        level: newLevel,
+        newAchievement: newTitle !== prevTitle ? newTitle : null
+      });
+      setShowLevelUp(true);
+    }
+
+    prevLevelRef.current = newLevel;
+  }, [userProgress]);
 
   async function loadProfile(userId: string) {
     const { data } = await supabase
@@ -732,6 +755,12 @@ export default function App() {
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
+    <LevelUpModal
+      level={levelUpData.level}
+      newAchievement={levelUpData.newAchievement}
+      onDismiss={() => setShowLevelUp(false)}
+      visible={showLevelUp}
+    />
     </ImageBackground>
   );
 }

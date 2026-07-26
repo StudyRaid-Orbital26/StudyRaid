@@ -300,7 +300,7 @@ function failed<T>(message: string): ServiceResult<T> {
   if (normalized.includes("focus session") && normalized.includes("at least one minute")) {
     return {
       data: null,
-      errorMessage: "Party damage requires at least one focused minute. Shorter attempts remain saved but cannot damage the shared boss.",
+      errorMessage: "Party damage requires at least one focused minute. The focus session remains saved, but it cannot contribute damage to the Party Raid.",
       retryable: false
     };
   }

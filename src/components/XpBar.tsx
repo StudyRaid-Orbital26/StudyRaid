@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
+import { getAchievementTitle } from "../utils/achievements";
 
 type XpBarProps = {
   level: number;
@@ -14,9 +15,13 @@ const XP_PER_LEVEL = 100;
 export function XpBar({ level, totalXp, showNumbers = false, dark = false }: XpBarProps) {
   const xpIntoLevel = totalXp % XP_PER_LEVEL;
   const fillRatio = xpIntoLevel / XP_PER_LEVEL;
+  const achievementTitle = getAchievementTitle(level);
 
   return (
     <View style={styles.container}>
+      <Text style={[styles.achievementTitle, dark && styles.achievementTitleDark]}>
+        {achievementTitle}
+      </Text>
       <View style={styles.labelRow}>
         <Text style={[styles.levelLabel, dark && styles.levelLabelDark]}>Level {level}</Text>
         {showNumbers ? (
@@ -36,6 +41,17 @@ export function XpBar({ level, totalXp, showNumbers = false, dark = false }: XpB
 const styles = StyleSheet.create({
   container: {
     marginTop: 10
+  },
+  achievementTitle: {
+    color: colors.gold,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    marginBottom: 6,
+    textTransform: "uppercase"
+  },
+  achievementTitleDark: {
+    color: colors.gold
   },
   labelRow: {
     flexDirection: "row",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AppInput } from "../components/AppInput";
 import { AppLogo } from "../components/AppLogo";
@@ -28,6 +28,7 @@ export function RaidPartiesScreen({ userId, onOpenParty, onBack }: RaidPartiesSc
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
+  const [showPartyForm, setShowPartyForm] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,27 +84,40 @@ export function RaidPartiesScreen({ userId, onOpenParty, onBack }: RaidPartiesSc
         <AppLogo compact />
         <PrimaryButton loading={loading} onPress={() => void load()} title="Refresh" variant="secondary" />
       </View>
-      <PrimaryButton onPress={onBack} style={styles.backToRaidTypes} title="← Back to Raid Types" />
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>Party Raid</Text>
-        <Text style={styles.title}>Choose your party</Text>
+        <Text style={styles.title}>Choose Your Party</Text>
         <Text style={styles.subtitle}>Open a party to invite friends, start a shared boss, or join the fight.</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Create a Party</Text>
-        <AppInput label="Party name" maxLength={60} onChangeText={setPartyName} value={partyName} />
-        <PrimaryButton disabled={partyName.trim().length < 2} loading={working} onPress={() => void create()} title="Create Party" />
-      </View>
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitle}>Your Parties</Text>
+          <Pressable onPress={() => setShowPartyForm(!showPartyForm)} style={styles.addButton}>
+            <Text style={styles.addButtonText}>{showPartyForm ? "✕" : "+"}</Text>
+          </Pressable>
+        </View>
+        {groups.length === 0 ? <Text style={styles.empty}>Create a party or join one with an invite code.</Text> : null}
+        {groups.map((group) => (
+          <View key={group.id} style={styles.partyCard}>
+            <View style={styles.copy}>
+              <Text style={styles.itemTitle}>{group.name}</Text>
+              <Text style={styles.meta}>{group.memberCount} members · {group.activeRaid ? `${group.activeRaid.boss_name} active` : "Ready for a new boss"}</Text>
+            </View>
+            <PrimaryButton onPress={() => onOpenParty(group.id)} title="Open" variant="secondary" />
+          </View>
+        ))}
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Join with Invite Code</Text>
-        <AppInput autoCapitalize="characters" label="12-character invite code" maxLength={12} onChangeText={setInviteCode} value={inviteCode} />
-        <PrimaryButton disabled={inviteCode.trim().length !== 12} loading={working} onPress={() => void join()} title="Join Party" variant="secondary" />
+        {showPartyForm ? (
+          <View style={styles.partyFormPanel}>
+            <AppInput label="Create a Party" maxLength={60} onChangeText={setPartyName} placeholder="Party name" value={partyName} />
+            <PrimaryButton disabled={partyName.trim().length < 2} loading={working} onPress={() => void create()} title="Create Party" variant="secondary" />
+            <View style={styles.formDivider} />
+            <AppInput autoCapitalize="characters" label="Join with Invite Code" maxLength={12} onChangeText={setInviteCode} placeholder="12-character invite code" value={inviteCode} />
+            <PrimaryButton disabled={inviteCode.trim().length !== 12} loading={working} onPress={() => void join()} title="Join Party" variant="secondary" />
+          </View>
+        ) : null}
       </View>
-
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      {loading ? <ActivityIndicator color={colors.teal} /> : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Pending Invitations</Text>
@@ -122,19 +136,9 @@ export function RaidPartiesScreen({ userId, onOpenParty, onBack }: RaidPartiesSc
         ))}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Your Parties</Text>
-        {groups.length === 0 ? <Text style={styles.empty}>Create a party or join one with an invite code.</Text> : null}
-        {groups.map((group) => (
-          <View key={group.id} style={styles.partyCard}>
-            <View style={styles.copy}>
-              <Text style={styles.itemTitle}>{group.name}</Text>
-              <Text style={styles.meta}>{group.memberCount} members · {group.activeRaid ? `${group.activeRaid.boss_name} active` : "Ready for a new boss"}</Text>
-            </View>
-            <PrimaryButton onPress={() => onOpenParty(group.id)} title="Open" variant="secondary" />
-          </View>
-        ))}
-      </View>
+      {message ? <Text style={styles.message}>{message}</Text> : null}
+      {loading ? <ActivityIndicator color={colors.teal} /> : null}
+      <PrimaryButton onPress={onBack} title="Choose Another Raid" variant="secondary" />
     </ScrollView>
   );
 }
@@ -142,13 +146,17 @@ export function RaidPartiesScreen({ userId, onOpenParty, onBack }: RaidPartiesSc
 const styles = StyleSheet.create({
   container: { gap: 14, padding: 20, paddingBottom: 40 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  backToRaidTypes: { backgroundColor: colors.navy, borderColor: colors.gold, borderWidth: 2, width: "100%" },
-  hero: { backgroundColor: colors.navy, borderRadius: 8, padding: 18 },
+  hero: { backgroundColor: colors.surfaceSoft, borderColor: colors.gold, borderRadius: 8, borderWidth: 1, padding: 18 },
   eyebrow: { color: colors.gold, fontSize: 12, fontWeight: "900", textTransform: "uppercase" },
   title: { color: "#ffffff", fontSize: 25, fontWeight: "900", marginTop: 6 },
   subtitle: { color: "#dbeafe", fontSize: 13, lineHeight: 19, marginTop: 7 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 8, borderWidth: 1, gap: 10, padding: 14 },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: "900" },
+  cardTitle: { color: colors.text, fontSize: 22, fontWeight: "900" },
+  cardHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
+  addButton: { alignItems: "center", backgroundColor: colors.teal, borderRadius: 8, height: 32, justifyContent: "center", width: 32 },
+  addButtonText: { color: "#ffffff", fontSize: 20, fontWeight: "700", lineHeight: 24 },
+  partyFormPanel: { borderTopColor: colors.border, borderTopWidth: 1, gap: 0, marginTop: 12, paddingTop: 12 },
+  formDivider: { height: 12 },
   listRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingTop: 10 },
   partyCard: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingTop: 10 },
   copy: { flex: 1 },
