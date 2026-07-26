@@ -230,9 +230,10 @@ const styles = StyleSheet.create({
     padding: 14
   },
   email: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "800"
+    color: "#ffffff",
+    fontSize: 19,
+    fontWeight: "800",
+    marginBottom: 2
   },
   sectionHeader: {
     alignItems: "center",

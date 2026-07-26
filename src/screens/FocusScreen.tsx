@@ -142,8 +142,10 @@ const styles = StyleSheet.create({
   },
   timerCard: {
     alignItems: "center",
-    backgroundColor: colors.navy,
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.gold,
     borderRadius: 8,
+    borderWidth: 1,
     marginBottom: 20,
     padding: 32
   },

@@ -279,7 +279,7 @@ export function RaidScreen({
             <Text style={styles.endConfirmationEyebrow}>End Party Focus early?</Text>
             <Text style={styles.endConfirmationText}>
               {elapsedSeconds < 60
-                ? "Party damage requires at least one focused minute. This attempt will still be saved, but it will not damage the shared boss."
+                ? "Party damage requires at least one focused minute. The focus session remains saved, but it cannot contribute damage to the Party Raid."
                 : `Your ${Math.floor(elapsedSeconds / 60)} focused minute${Math.floor(elapsedSeconds / 60) === 1 ? "" : "s"} will be saved and converted into party damage.`}
             </Text>
             <View style={styles.actions}>
@@ -326,7 +326,6 @@ export function RaidScreen({
             : "Choose a task, start the timer, and convert focused minutes into raid damage."}
         </Text>
       </View>
-      <PrimaryButton onPress={onBackToDashboard} title="Back to Raid Types" variant="secondary" />
       {groupRaidLabel && onCancelGroupRaidTarget ? (
         <PrimaryButton onPress={onCancelGroupRaidTarget} title="Use Solo Raid Instead" variant="secondary" />
       ) : null}
@@ -392,6 +391,7 @@ export function RaidScreen({
 
       <SectionDivider />
       <PrimaryButton onPress={startRaid} title="Start Raid" />
+      <PrimaryButton onPress={onBackToDashboard} title="Choose Another Raid" variant="secondary" />
     </ScrollView>
   );
 }
@@ -564,20 +564,20 @@ const styles = StyleSheet.create({
     flexGrow: 1
   },
   endConfirmation: {
-    backgroundColor: "#fff7e0",
+    backgroundColor: colors.surfaceSoft,
     borderColor: colors.gold,
     borderRadius: 8,
-    borderWidth: 2,
+    borderWidth: 1,
     gap: 8,
     padding: 14
   },
   endConfirmationEyebrow: {
-    color: colors.navy,
+    color: colors.text,
     fontSize: 16,
     fontWeight: "900"
   },
   endConfirmationText: {
-    color: colors.navyMuted,
+    color: colors.textMuted,
     fontSize: 13,
     lineHeight: 19
   },
