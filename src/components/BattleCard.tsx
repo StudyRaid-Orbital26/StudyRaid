@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   },
   scene: {
     aspectRatio: 16 / 9,
-    backgroundColor: colors.navy,
+    backgroundColor: "#0b2447",
     justifyContent: "flex-start",
     overflow: "hidden",
     position: "relative",
