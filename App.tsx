@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  ImageBackground,
+  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
   StyleSheet,
   Text,
   View,
-  Pressable
+  Pressable,
+  useWindowDimensions
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 
@@ -52,6 +53,8 @@ type AppTab = "home" | "focus" | "analytics" | "friends";
 type FocusView = "hub" | "parties" | "timer";
 
 export default function App() {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const [session, setSession] = useState<Session | null>(null);
   const [initialising, setInitialising] = useState(true);
   const [showLevelUp, setShowLevelUp] = useState(false);
@@ -606,6 +609,42 @@ export default function App() {
     setCurrentTab("focus");
   }
 
+  function renderTabBar() {
+    if (!session) return null;
+
+    return (
+      <View style={[styles.tabBar, isDesktop && styles.tabBarDesktop]}>
+        <Pressable
+          onPress={() => {
+            setCurrentTab("home");
+            void loadUserProgress(session.user.id);
+          }}
+          style={[styles.tabItem, isDesktop && styles.tabItemDesktop, currentTab === "home" && styles.tabItemActive]}
+        >
+          <Text style={[styles.tabLabel, currentTab === "home" && styles.tabLabelActive]}>Home</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setCurrentTab("focus")}
+          style={[styles.tabItem, isDesktop && styles.tabItemDesktop, currentTab === "focus" && styles.tabItemActive]}
+        >
+          <Text style={[styles.tabLabel, currentTab === "focus" && styles.tabLabelActive]}>Focus</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setCurrentTab("analytics")}
+          style={[styles.tabItem, isDesktop && styles.tabItemDesktop, currentTab === "analytics" && styles.tabItemActive]}
+        >
+          <Text style={[styles.tabLabel, currentTab === "analytics" && styles.tabLabelActive]}>Analytics</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setCurrentTab("friends")}
+          style={[styles.tabItem, isDesktop && styles.tabItemDesktop, currentTab === "friends" && styles.tabItemActive]}
+        >
+          <Text style={[styles.tabLabel, currentTab === "friends" && styles.tabLabelActive]}>Friends</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   if (initialising) {
     return (
       <SafeAreaView style={styles.centered}>
@@ -616,21 +655,31 @@ export default function App() {
   }
 
   return (
-    <ImageBackground
-      source={require("./assets/background.png")}
-      style={styles.background}
-      resizeMode="cover"
-    >
-      <View style={styles.overlay} />
+    <View style={styles.background}>
+      {isDesktop ? (
+        <>
+          <Image source={require("./assets/background.png")} resizeMode="cover" style={[styles.desktopRail, styles.desktopRailLeft]} />
+          <Image source={require("./assets/background.png")} resizeMode="cover" style={[styles.desktopRail, styles.desktopRailRight]} />
+          <View style={styles.desktopBackdropTint} />
+        </>
+      ) : (
+        <>
+          <Image source={require("./assets/background.png")} resizeMode="cover" style={styles.mobileBackdrop} />
+          <View style={styles.overlay} />
+        </>
+      )}
       <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.keyboardView}
-      >
+        <View style={[styles.appFrame, isDesktop && styles.appFrameDesktop]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            style={styles.keyboardView}
+          >
         {session ? (
           <>
-            {currentTab === "home" ? (
-              <DashboardScreen
+            {isDesktop ? renderTabBar() : null}
+            <View style={styles.contentArea}>
+              {currentTab === "home" ? (
+                <DashboardScreen
                 username={username || (session.user.email ?? "Unknown user")}
                 userProgress={userProgress}
                 studyOracleReport={studyOracleReport}
@@ -649,40 +698,40 @@ export default function App() {
                 taskMessage={taskMessage}
                 tasks={tasks}
                 tasksLoading={tasksLoading}
-              />
-            ) : currentTab === "analytics" ? (
-              <AnalyticsScreen
+                />
+              ) : currentTab === "analytics" ? (
+                <AnalyticsScreen
                 studyOracleError={studyOracleError}
                 studyOracleLoading={studyOracleLoading}
                 studyOracleReport={studyOracleReport}
                 userId={session.user.id}
                 username={username || (session.user.email ?? "Unknown user")}
-              />
-            ) : currentTab === "friends" ? (
-              <FriendsScreen userId={session.user.id} />
-            ) : currentTab === "focus" && focusView === "hub" ? (
-              <FocusHubScreen
+                />
+              ) : currentTab === "friends" ? (
+                <FriendsScreen userId={session.user.id} />
+              ) : currentTab === "focus" && focusView === "hub" ? (
+                <FocusHubScreen
                 onChooseParty={() => {
                   setSelectedPartyId(null);
                   setFocusView("parties");
                 }}
                 onChooseSolo={startSoloRaid}
-              />
-            ) : currentTab === "focus" && focusView === "parties" ? (
-              selectedPartyId ? (
-                <RaidPartyScreen
+                />
+              ) : currentTab === "focus" && focusView === "parties" ? (
+                selectedPartyId ? (
+                  <RaidPartyScreen
                   groupId={selectedPartyId}
                   onBack={() => setSelectedPartyId(null)}
                   onStartFocus={(target) => void startFocusForGroupRaid(target)}
                   userId={session.user.id}
-                />
-              ) : (
-                <RaidPartiesScreen onBack={() => setFocusView("hub")} onOpenParty={setSelectedPartyId} userId={session.user.id} />
-              )
-            ) : null}
+                  />
+                ) : (
+                  <RaidPartiesScreen onBack={() => setFocusView("hub")} onOpenParty={setSelectedPartyId} userId={session.user.id} />
+                )
+              ) : null}
 
-            <View style={[styles.focusPane, (currentTab !== "focus" || focusView !== "timer") && styles.hiddenPane]}>
-              <RaidScreen
+              <View style={[styles.focusPane, (currentTab !== "focus" || focusView !== "timer") && styles.hiddenPane]}>
+                <RaidScreen
                 key={raidScreenKey}
                 initialTaskId={initialRaidTaskId}
                 onBackToDashboard={returnToFocusHub}
@@ -700,43 +749,10 @@ export default function App() {
                 onInitialTaskConsumed={clearInitialRaidTask}
                 onStartAnotherGroupRaid={startAnotherPartyFocus}
                 tasks={tasks}
-              />
+                />
+              </View>
             </View>
-            <View style={styles.tabBar}>
-              <Pressable
-                onPress={() => {
-                  setCurrentTab("home");
-                  void loadUserProgress(session.user.id);
-                }}
-                style={[styles.tabItem, currentTab === "home" && styles.tabItemActive]}
-              >
-                <Text style={[styles.tabLabel, currentTab === "home" && styles.tabLabelActive]}>
-                  Home
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setCurrentTab("focus")}
-                style={[styles.tabItem, currentTab === "focus" && styles.tabItemActive]}
-              >
-                <Text style={[styles.tabLabel, currentTab === "focus" && styles.tabLabelActive]}>
-                  Focus
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setCurrentTab("analytics")}
-                style={[styles.tabItem, currentTab === "analytics" && styles.tabItemActive]}
-              >
-                <Text style={[styles.tabLabel, currentTab === "analytics" && styles.tabLabelActive]}>
-                  Analytics
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setCurrentTab("friends")}
-                style={[styles.tabItem, currentTab === "friends" && styles.tabItemActive]}
-              >
-                <Text style={[styles.tabLabel, currentTab === "friends" && styles.tabLabelActive]}>Friends</Text>
-              </Pressable>
-            </View>
+            {!isDesktop ? renderTabBar() : null}
           </>
         ) : (
           <AuthScreen
@@ -753,21 +769,46 @@ export default function App() {
             username={username}
           />
         )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-    <LevelUpModal
-      level={levelUpData.level}
-      newAchievement={levelUpData.newAchievement}
-      onDismiss={() => setShowLevelUp(false)}
-      visible={showLevelUp}
-    />
-    </ImageBackground>
+          </KeyboardAvoidingView>
+        </View>
+      </SafeAreaView>
+      <LevelUpModal
+        level={levelUpData.level}
+        newAchievement={levelUpData.newAchievement}
+        onDismiss={() => setShowLevelUp(false)}
+        visible={showLevelUp}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   background: {
+    backgroundColor: colors.background,
     flex: 1
+  },
+  mobileBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    height: "100%",
+    width: "100%"
+  },
+  desktopRail: {
+    bottom: 0,
+    height: "100%",
+    position: "absolute",
+    top: 0,
+    width: 320
+  },
+  desktopRailLeft: {
+    left: 0
+  },
+  desktopRailRight: {
+    right: 0,
+    transform: [{ scaleX: -1 }]
+  },
+  desktopBackdropTint: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(3, 7, 12, 0.38)"
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -776,10 +817,29 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1
   },
+  appFrame: {
+    flex: 1,
+    width: "100%"
+  },
+  appFrameDesktop: {
+    alignSelf: "center",
+    backgroundColor: "rgba(8, 13, 20, 0.97)",
+    borderColor: colors.border,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    maxWidth: 1180,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.55,
+    shadowRadius: 28
+  },
   keyboardView: {
     flex: 1
   },
   focusPane: {
+    flex: 1
+  },
+  contentArea: {
     flex: 1
   },
   hiddenPane: {
@@ -798,19 +858,32 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   tabBar: {
-    backgroundColor: colors.surface,
+    backgroundColor: "rgba(17, 26, 38, 0.98)",
     borderTopColor: colors.border,
     borderTopWidth: 1,
     flexDirection: "row"
+  },
+  tabBarDesktop: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    borderTopWidth: 0,
+    justifyContent: "center",
+    paddingHorizontal: 28
   },
   tabItem: {
     alignItems: "center",
     flex: 1,
     paddingVertical: 12
   },
+  tabItemDesktop: {
+    flex: 0,
+    minWidth: 128,
+    paddingHorizontal: 24,
+    paddingVertical: 16
+  },
   tabItemActive: {
-    borderTopColor: colors.teal,
-    borderTopWidth: 2
+    borderBottomColor: colors.teal,
+    borderBottomWidth: 2
   },
   tabLabel: {
     color: colors.textMuted,

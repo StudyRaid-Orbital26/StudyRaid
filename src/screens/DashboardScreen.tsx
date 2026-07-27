@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { AppInput } from "../components/AppInput";
 import { AppLogo } from "../components/AppLogo";
@@ -62,6 +62,8 @@ export function DashboardScreen({
   onOpenAnalytics,
   onLogout
 }: DashboardScreenProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const [moduleFilter, setModuleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [showCreateTask, setShowCreateTask] = useState(false);
@@ -111,11 +113,19 @@ export function DashboardScreen({
         <PrimaryButton onPress={onLogout} title="Log out" variant="secondary" />
       </View>
 
-      <View style={styles.welcomeCard}>
-        <Text style={styles.email}>{username}</Text>
-        {userProgress ? (
-          <XpBar level={userProgress.level} totalXp={userProgress.total_xp} />
-        ) : null}
+      <View style={[styles.overviewRow, isDesktop && styles.overviewRowDesktop]}>
+        <View style={[styles.overviewColumn, isDesktop && styles.overviewColumnDesktop]}>
+          <View style={styles.welcomeCard}>
+            <Text style={styles.welcomeLabel}>Welcome back,</Text>
+            <Text style={styles.email}>{username}</Text>
+            {userProgress ? (
+              <XpBar level={userProgress.level} showNumbers totalXp={userProgress.total_xp} />
+            ) : null}
+          </View>
+        </View>
+        <View style={[styles.overviewColumn, isDesktop && styles.overviewColumnDesktop]}>
+          <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
+        </View>
       </View>
 
       <StudyOraclePreview
@@ -124,8 +134,6 @@ export function DashboardScreen({
         onOpenAnalytics={onOpenAnalytics}
         report={studyOracleReport}
       />
-
-      <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
 
       <SectionDivider />
 
@@ -212,8 +220,10 @@ export function DashboardScreen({
 
 const styles = StyleSheet.create({
   container: {
+    alignSelf: "center",
     padding: 20,
-    paddingBottom: 40
+    paddingBottom: 40,
+    width: "100%"
   },
   header: {
     alignItems: "center",
@@ -224,10 +234,34 @@ const styles = StyleSheet.create({
   welcomeCard: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     marginBottom: 16,
-    padding: 14
+    minHeight: 168,
+    padding: 18
+  },
+  overviewRow: {
+    width: "100%"
+  },
+  overviewRowDesktop: {
+    flexDirection: "row",
+    gap: 16
+  },
+  overviewColumn: {
+    width: "100%"
+  },
+  overviewColumnDesktop: {
+    flex: 1,
+    minWidth: 0,
+    width: "auto"
+  },
+  welcomeLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    marginBottom: 4,
+    textTransform: "uppercase"
   },
   email: {
     color: "#ffffff",
@@ -245,7 +279,7 @@ const styles = StyleSheet.create({
   filterPanel: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     marginBottom: 12,
     padding: 14

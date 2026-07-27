@@ -48,11 +48,12 @@ export function RecommendedTaskCard({ task, onStartRaid }: RecommendedTaskCardPr
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surfaceSoft,
+    backgroundColor: colors.surface,
     borderColor: colors.gold,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     marginBottom: 16,
+    minHeight: 168,
     padding: 18
   },
   eyebrow: {
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     lineHeight: 27
   },
   meta: {
-    color: "#e8e0d0",
+    color: colors.textMuted,
     fontSize: 14,
     lineHeight: 20,
     marginTop: 6

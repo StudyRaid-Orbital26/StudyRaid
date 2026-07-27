@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 
-const stone = "#263241";
-const stoneLight = "#64748b";
-const brass = "#d99b32";
+import { colors } from "../theme/colors";
+
+const brass = colors.gold;
 
 type SectionBannerProps = {
   title: string;
@@ -25,9 +25,9 @@ export function SectionBanner({ title, subtitle }: SectionBannerProps) {
 const styles = StyleSheet.create({
   slab: {
     alignItems: "center",
-    backgroundColor: stone,
-    borderColor: stoneLight,
-    borderRadius: 8,
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.borderStrong,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     marginBottom: 10,
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   subtitle: {
-    color: stoneLight,
+    color: colors.textMuted,
     fontSize: 12,
     marginTop: 2
   }

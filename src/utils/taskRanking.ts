@@ -2,7 +2,7 @@ import type { Task, TaskStatus } from "../types/task";
 
 export type RankedTask = Task & {
   isOverdue: boolean;
-  recommendationReason: string;
+  recommendationReason: string | null;
   recommendationScore: number;
   timeRemainingLabel: string;
 };

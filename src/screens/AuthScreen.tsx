@@ -39,7 +39,7 @@ export function AuthScreen({
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.hero}>
-        <AppLogo />
+        <AppLogo compact />
       </View>
 
       <View style={styles.card}>
@@ -102,9 +102,12 @@ export function AuthScreen({
 
 const styles = StyleSheet.create({
   container: {
+    alignSelf: "center",
     flexGrow: 1,
     justifyContent: "center",
-    padding: 20
+    maxWidth: 720,
+    padding: 20,
+    width: "100%"
   },
   hero: {
     alignItems: "center",
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 18
   },
