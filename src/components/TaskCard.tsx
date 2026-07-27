@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import type { RankedTask } from "../utils/taskRanking";
@@ -44,6 +44,8 @@ function getTimeInputValue(deadlineAt: string) {
 }
 
 export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: TaskCardProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const completed = task.status === "completed";
   const overdue = task.status === "overdue";
   const [rescheduling, setRescheduling] = useState(false);
@@ -57,7 +59,7 @@ export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: Tas
   }
 
   return (
-    <View style={[styles.card, overdue && styles.overdueCard, completed && styles.completedCard]}>
+    <View style={[styles.card, isDesktop && styles.cardDesktop, overdue && styles.overdueCard, completed && styles.completedCard]}>
       <View style={styles.topRow}>
         <View style={styles.rankBadge}>
           <Text style={styles.rankText}>#{rank}</Text>
@@ -73,20 +75,20 @@ export function TaskCard({ task, onComplete, onDelete, onReschedule, rank }: Tas
         </View>
       </View>
 
-      <View style={styles.detailGrid}>
-        <View style={styles.detailItem}>
+      <View style={[styles.detailGrid, isDesktop && styles.detailGridDesktop]}>
+        <View style={[styles.detailItem, isDesktop && styles.detailItemDesktop]}>
           <Text style={styles.detailLabel}>Deadline</Text>
           <Text style={styles.detailValue}>{formatDeadline(task.deadline_at)}</Text>
         </View>
-        <View style={styles.detailItem}>
+        <View style={[styles.detailItem, isDesktop && styles.detailItemDesktop]}>
           <Text style={styles.detailLabel}>Remaining</Text>
           <Text style={[styles.detailValue, overdue && styles.overdueText]}>{task.timeRemainingLabel}</Text>
         </View>
-        <View style={styles.detailItem}>
+        <View style={[styles.detailItem, isDesktop && styles.detailItemDesktop]}>
           <Text style={styles.detailLabel}>Duration</Text>
           <Text style={styles.detailValue}>{formatDuration(task.estimated_minutes)}</Text>
         </View>
-        <View style={styles.detailItem}>
+        <View style={[styles.detailItem, isDesktop && styles.detailItemDesktop]}>
           <Text style={styles.detailLabel}>Score</Text>
           <Text style={styles.detailValue}>{Math.round(task.recommendationScore)}</Text>
         </View>
@@ -173,10 +175,14 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     gap: 12,
     padding: 14
+  },
+  cardDesktop: {
+    paddingHorizontal: 18,
+    paddingVertical: 16
   },
   overdueCard: {
     borderColor: colors.danger
@@ -245,8 +251,11 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8
   },
+  detailGridDesktop: {
+    flexWrap: "nowrap"
+  },
   detailItem: {
-    backgroundColor: "#f8fbfd",
+    backgroundColor: colors.surfaceSoft,
     borderColor: colors.border,
     borderRadius: 8,
     borderWidth: 1,
@@ -254,16 +263,20 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: 10
   },
+  detailItemDesktop: {
+    flexBasis: 0,
+    minWidth: 0
+  },
   detailLabel: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     marginBottom: 4,
     textTransform: "uppercase"
   },
   detailValue: {
     color: colors.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
     lineHeight: 18
   },

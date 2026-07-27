@@ -12,7 +12,7 @@ export function AppInput({ containerStyle, label, style, ...props }: AppInputPro
     <View style={[styles.field, containerStyle]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor="#7f8c9d"
         style={[styles.input, style]}
         {...props}
       />
@@ -31,11 +31,11 @@ const styles = StyleSheet.create({
     marginBottom: 7
   },
   input: {
-    backgroundColor: "#f8fbfd",
+    backgroundColor: colors.surfaceSoft,
     borderColor: colors.border,
     borderRadius: 8,
     borderWidth: 1,
-    color: "#0f172a",
+    color: colors.text,
     fontSize: 16,
     minHeight: 46,
     paddingHorizontal: 13,
