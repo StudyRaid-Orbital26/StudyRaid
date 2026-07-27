@@ -30,7 +30,7 @@ export function RaidResultScreen({
   return (
     <View style={styles.container}>
       <View style={[styles.resultHero, isCooperative || result.bossDefeated ? styles.clearedHero : styles.failedHero]}>
-        <Text style={styles.eyebrow}>{isCooperative ? "Cooperative Raid Result" : "Solo Raid Result"}</Text>
+        <Text style={styles.eyebrow}>{isCooperative ? "Party Raid Result" : "Solo Raid Result"}</Text>
         <Text style={styles.title}>{isCooperative ? "FOCUS RECORDED" : result.bossDefeated ? "RAID CLEARED" : "RAID INCOMPLETE"}</Text>
         <Text style={styles.subtitle}>
           {isCooperative
@@ -46,17 +46,9 @@ export function RaidResultScreen({
         <ResultRow label="Module" value={result.moduleCode ?? "Free study"} />
         <ResultRow label="Duration" value={`${Math.round(result.focusedSeconds / 60)} / ${result.durationMinutes} min`} />
         <ResultRow label="Interruptions" value={`${result.interruptions}`} />
-        {!isCooperative ? <ResultRow label="Damage dealt" value={`${result.damageDealt}`} /> : null}
-        {!isCooperative ? <ResultRow label="Boss defeated" value={result.bossDefeated ? "Yes" : "No"} /> : null}
-        {!isCooperative && !result.bossDefeated ? <ResultRow label="Boss HP remaining" value={`${result.bossRemainingHp}`} /> : null}
+        {!isCooperative ? <ResultRow label="Damage dealt" value={`${result.damageDealt} / ${result.bossMaxHp}`} /> : null}
         <ResultRow label="XP gained" value={`${result.xpGained}`} />
         <ResultRow label="Combo" value={`x${result.comboMultiplier.toFixed(1)}`} />
-        {progress ? (
-          <>
-            <ResultRow label="Level" value={`${progress.level}`} />
-            <ResultRow label="Current streak" value={`${progress.current_streak} day${progress.current_streak === 1 ? "" : "s"}`} />
-          </>
-        ) : null}
       </View>
 
       {saveMessage ? (
@@ -69,11 +61,11 @@ export function RaidResultScreen({
       ) : null}
 
       <View style={styles.actions}>
-        <PrimaryButton onPress={onBackToDashboard} style={styles.actionButton} title={isCooperative ? "Back to Party" : "Back to Raid Types"} />
+        <PrimaryButton onPress={onBackToDashboard} style={styles.actionButton} title={isCooperative ? "Back to Party" : "Choose Your Raid"} />
         <PrimaryButton
           onPress={onStartAnotherRaid}
           style={styles.actionButton}
-          title={isCooperative ? "Start Another Party Focus" : "Start Another Raid"}
+          title={isCooperative ? "Start Another Party Focus" : "Restart Solo Raid"}
           variant="secondary"
         />
       </View>
@@ -99,10 +91,14 @@ const styles = StyleSheet.create({
     padding: 18
   },
   clearedHero: {
-    backgroundColor: colors.navy
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.gold,
+    borderWidth: 1
   },
   failedHero: {
-    backgroundColor: "#312e81"
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.borderStrong,
+    borderWidth: 1
   },
   eyebrow: {
     color: colors.gold,
@@ -118,7 +114,7 @@ const styles = StyleSheet.create({
     fontWeight: "900"
   },
   subtitle: {
-    color: "#dbeafe",
+    color: "#e8e0d0",
     fontSize: 14,
     lineHeight: 20,
     marginTop: 8
@@ -146,7 +142,7 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   resultValue: {
-    color: colors.navy,
+    color: colors.text,
     flex: 1,
     fontSize: 14,
     fontWeight: "900",
@@ -167,11 +163,9 @@ const styles = StyleSheet.create({
     lineHeight: 19
   },
   actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: 10
   },
   actionButton: {
-    flexGrow: 1
+    width: "100%"
   }
 });

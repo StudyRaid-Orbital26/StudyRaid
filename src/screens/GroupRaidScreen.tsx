@@ -74,6 +74,7 @@ export function GroupRaidScreen({ initialRaid, groupName, onStartFocus }: GroupR
               bossMaxHp: raid.max_hp
             })}
             title="Start Party Focus"
+            variant="secondary"
           />
         ) : (
           <Text style={styles.complete}>Raid complete. Party rewards were distributed once to all current members.</Text>

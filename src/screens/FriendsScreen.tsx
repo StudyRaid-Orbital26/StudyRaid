@@ -67,12 +67,6 @@ export function FriendsScreen({ userId }: FriendsScreenProps) {
         <PrimaryButton loading={loading} onPress={() => void load()} title="Refresh" variant="secondary" />
       </View>
 
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>Study Network</Text>
-        <Text style={styles.heroTitle}>Friends</Text>
-        <Text style={styles.heroText}>Find classmates by exact username. Email addresses are never exposed.</Text>
-      </View>
-
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Find a Friend</Text>
         <AppInput autoCapitalize="none" label="Exact username" onChangeText={setUsername} value={username} />
@@ -149,10 +143,6 @@ function Section({ title, empty, children }: { title: string; empty: string; chi
 const styles = StyleSheet.create({
   container: { gap: 14, padding: 20, paddingBottom: 40 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  hero: { backgroundColor: colors.navy, borderRadius: 8, padding: 18 },
-  eyebrow: { color: colors.gold, fontSize: 12, fontWeight: "900", textTransform: "uppercase" },
-  heroTitle: { color: "#ffffff", fontSize: 25, fontWeight: "900", marginTop: 6 },
-  heroText: { color: "#dbeafe", fontSize: 13, lineHeight: 19, marginTop: 6 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 8, borderWidth: 1, gap: 10, padding: 14 },
   cardTitle: { color: colors.text, fontSize: 18, fontWeight: "900" },
   resultRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", justifyContent: "space-between", paddingTop: 10 },

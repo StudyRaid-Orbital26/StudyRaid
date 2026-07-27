@@ -3,9 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { AppInput } from "../components/AppInput";
 import { AppLogo } from "../components/AppLogo";
+import { SectionBanner } from "../components/SectionBanner";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { RecommendedTaskCard } from "../components/RecommendedTaskCard";
 import { StudyOraclePreview } from "../components/StudyOraclePreview";
+import { SectionDivider } from "../components/SectionDivider";
 import { TaskCard } from "../components/TaskCard";
 import { TaskForm } from "../components/TaskForm";
 import { XpBar } from "../components/XpBar";
@@ -28,7 +30,7 @@ type DashboardScreenProps = {
   studyOracleLoading: boolean;
   studyOracleError: string;
   onTaskFormChange: (values: TaskFormValues) => void;
-  onCreateTask: () => void;
+  onCreateTask: () => Promise<boolean>;
   onRefreshTasks: () => void;
   onCompleteTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
@@ -62,6 +64,7 @@ export function DashboardScreen({
 }: DashboardScreenProps) {
   const [moduleFilter, setModuleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [showCreateTask, setShowCreateTask] = useState(false);
 
   const rankedTasks = useMemo(() => rankTasks(tasks), [tasks]);
   const recommendedTask = useMemo(() => getRecommendedTask(tasks), [tasks]);
@@ -78,6 +81,28 @@ export function DashboardScreen({
       return matchesModule && matchesStatus;
     });
   }, [moduleFilter, rankedTasks, statusFilter]);
+
+  if (showCreateTask) {
+    return (
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <Pressable onPress={() => setShowCreateTask(false)} style={styles.backButton}>
+            <Text style={styles.backButtonText}>← Back</Text>
+          </Pressable>
+        </View>
+        <TaskForm
+          loading={tasksLoading}
+          message={taskMessage}
+          onChange={onTaskFormChange}
+          onSubmit={async () => {
+            const success = await onCreateTask();
+            if (success) setShowCreateTask(false);
+          }}
+          values={taskForm}
+        />
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -102,21 +127,16 @@ export function DashboardScreen({
 
       <RecommendedTaskCard onStartRaid={onStartRaid} task={recommendedTask} />
 
-      <TaskForm
-        loading={tasksLoading}
-        message={taskMessage}
-        onChange={onTaskFormChange}
-        onSubmit={onCreateTask}
-        values={taskForm}
-      />
+      <SectionDivider />
 
+      <SectionBanner
+        title="Tasks"
+        subtitle={`${filteredTasks.length} shown · ${tasks.length} saved`}
+      />
       <View style={styles.sectionHeader}>
-        <View style={styles.sectionTitleBlock}>
-          <Text style={styles.cardTitle}>Tasks Ranked by Recommendation</Text>
-          <Text style={styles.taskCount}>
-            {filteredTasks.length} shown - {tasks.length} saved
-          </Text>
-        </View>
+        <Pressable onPress={() => setShowCreateTask(true)} style={styles.addButton}>
+          <Text style={styles.addButtonText}>+</Text>
+        </Pressable>
         <PrimaryButton onPress={onRefreshTasks} title="Refresh" variant="secondary" />
       </View>
 
@@ -210,14 +230,10 @@ const styles = StyleSheet.create({
     padding: 14
   },
   email: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "800"
-  },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: "800"
+    color: "#ffffff",
+    fontSize: 19,
+    fontWeight: "800",
+    marginBottom: 2
   },
   sectionHeader: {
     alignItems: "center",
@@ -225,14 +241,6 @@ const styles = StyleSheet.create({
     gap: 12,
     justifyContent: "space-between",
     marginBottom: 12
-  },
-  sectionTitleBlock: {
-    flex: 1
-  },
-  taskCount: {
-    color: colors.textMuted,
-    fontSize: 13,
-    marginTop: 3
   },
   filterPanel: {
     backgroundColor: colors.surface,
@@ -312,5 +320,37 @@ const styles = StyleSheet.create({
   },
   taskList: {
     gap: 12
+  },
+  addButton: {
+    alignItems: "center",
+    backgroundColor: colors.teal,
+    borderRadius: 8,
+    height: 36,
+    justifyContent: "center",
+    width: 36
+  },
+  addButtonText: {
+    color: "#ffffff",
+    fontSize: 22,
+    fontWeight: "700",
+    lineHeight: 26
+  },
+  backButton: {
+    paddingVertical: 8
+  },
+  backButtonText: {
+    color: colors.teal,
+    fontSize: 15,
+    fontWeight: "800"
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "800"
+  },
+  sectionSubtitle: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 2
   }
 });

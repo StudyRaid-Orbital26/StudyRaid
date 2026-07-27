@@ -47,12 +47,7 @@ export function BattleCard({ boss, bossRemainingHp, cooperativeBoss = null }: Ba
       </View>
 
       <View style={styles.hpSlab}>
-        <View style={styles.skullBadge}>
-          <Text style={styles.skullText}>{isCooperative ? "T" : boss.emoji}</Text>
-        </View>
-        <View style={styles.hpContent}>
-          <BossHealthBar currentHp={displayedCurrentHp} maxHp={displayedMaxHp} />
-        </View>
+        <BossHealthBar currentHp={displayedCurrentHp} maxHp={displayedMaxHp} />
       </View>
 
       <View style={styles.sceneShell}>
@@ -130,10 +125,6 @@ const styles = StyleSheet.create({
   },
   titleAccent: {
     alignItems: "center",
-    backgroundColor: "#111827",
-    borderColor: "#64748b",
-    borderRadius: 8,
-    borderWidth: 1,
     height: 82,
     justifyContent: "center",
     overflow: "hidden",
@@ -164,32 +155,11 @@ const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   hpSlab: {
-    alignItems: "center",
     backgroundColor: "#0f172a",
     borderColor: stoneLight,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
     padding: 10
-  },
-  skullBadge: {
-    alignItems: "center",
-    backgroundColor: "#7f1d1d",
-    borderColor: brass,
-    borderRadius: 8,
-    borderWidth: 2,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  skullText: {
-    color: "#fee2e2",
-    fontSize: 18,
-    fontWeight: "900"
-  },
-  hpContent: {
-    flex: 1
   },
   sceneShell: {
     backgroundColor: "#0b1120",
@@ -227,7 +197,7 @@ const styles = StyleSheet.create({
   },
   scene: {
     aspectRatio: 16 / 9,
-    backgroundColor: colors.navy,
+    backgroundColor: "#0b2447",
     justifyContent: "flex-start",
     overflow: "hidden",
     position: "relative",

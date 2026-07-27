@@ -130,8 +130,8 @@ const styles = StyleSheet.create({
     marginBottom: 18
   },
   message: {
-    backgroundColor: "#fff1f2",
-    borderColor: "#fecdd3",
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.danger,
     borderRadius: 8,
     borderWidth: 1,
     color: colors.danger,
