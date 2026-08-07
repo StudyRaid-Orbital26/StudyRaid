@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import type { TaskFormValues, TaskPriority } from "../types/task";
 import { colors } from "../theme/colors";
@@ -16,12 +18,28 @@ type TaskFormProps = {
 };
 
 export function TaskForm({ loading, message, values, onChange, onSubmit }: TaskFormProps) {
+  const [activePicker, setActivePicker] = useState<"date" | null>(null);
+
   function updateField(field: keyof TaskFormValues, value: string) {
     onChange({
       ...values,
       [field]: value
     });
   }
+
+  function handleDateChange(_: unknown, selected: Date | undefined) {
+    if (Platform.OS === "android") setActivePicker(null);
+    if (!selected) return;
+    const yyyy = selected.getFullYear();
+    const mm = String(selected.getMonth() + 1).padStart(2, "0");
+    const dd = String(selected.getDate()).padStart(2, "0");
+    updateField("deadlineDate", `${yyyy}-${mm}-${dd}`);
+  }
+
+  const parsedDate = values.deadlineDate
+    ? new Date(`${values.deadlineDate}T12:00:00`)
+    : new Date();
+
 
   return (
     <View style={styles.card}>
@@ -33,6 +51,7 @@ export function TaskForm({ loading, message, values, onChange, onSubmit }: TaskF
       <AppInput
         label="Title"
         onChangeText={(value) => updateField("title", value)}
+        onFocus={() => setActivePicker(null)}
         placeholder="Finish CS2030 Lab"
         value={values.title}
       />
@@ -41,35 +60,49 @@ export function TaskForm({ loading, message, values, onChange, onSubmit }: TaskF
         autoCapitalize="characters"
         label="Module Code"
         onChangeText={(value) => updateField("moduleCode", value)}
+        onFocus={() => setActivePicker(null)}
         placeholder="CS2030"
         value={values.moduleCode}
       />
 
       <View style={styles.dateRow}>
-        <AppInput
-          autoCapitalize="none"
-          containerStyle={styles.dateField}
-          label="Deadline Date"
-          onChangeText={(value) => updateField("deadlineDate", value)}
-          placeholder="2026-06-15"
-          style={styles.compactInput}
-          value={values.deadlineDate}
-        />
-        <AppInput
-          autoCapitalize="none"
-          containerStyle={styles.dateField}
-          label="Time"
-          onChangeText={(value) => updateField("deadlineTime", value)}
-          placeholder="23:59"
-          style={styles.compactInput}
-          value={values.deadlineTime}
-        />
+        <View style={styles.dateField}>
+          <Text style={styles.dateLabel}>Deadline Date</Text>
+          <Pressable onPress={() => setActivePicker("date")} style={styles.datePressable}>
+            <Text style={values.deadlineDate ? styles.dateText : styles.datePlaceholder}>
+              {values.deadlineDate || "Select date"}
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.dateField}>
+          <AppInput
+            label="Time"
+            onChangeText={(value) => updateField("deadlineTime", value)}
+            onFocus={() => setActivePicker(null)}
+            placeholder="23:59"
+            value={values.deadlineTime}
+          />
+        </View>
       </View>
+
+      {activePicker === "date" && (
+        <DateTimePicker
+          display="spinner"
+          maximumDate={new Date(2030, 11, 31)}
+          minimumDate={new Date()}
+          mode="date"
+          onChange={handleDateChange}
+          themeVariant="dark"
+          value={parsedDate}
+        />
+      )}
+
 
       <AppInput
         keyboardType="numeric"
         label="Estimated Duration"
         onChangeText={(value) => updateField("estimatedMinutes", value)}
+        onFocus={() => setActivePicker(null)}
         placeholder="90 minutes"
         value={values.estimatedMinutes}
       />
@@ -130,10 +163,32 @@ const styles = StyleSheet.create({
     gap: 10
   },
   dateField: {
-    flex: 1
+    flex: 1,
+    marginBottom: 14
   },
-  compactInput: {
-    minWidth: 0
+  dateLabel: {
+    color: colors.navyMuted,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 7
+  },
+  datePressable: {
+    backgroundColor: colors.surfaceSoft,
+    borderColor: colors.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    minHeight: 46,
+    justifyContent: "center",
+    paddingHorizontal: 13,
+    paddingVertical: 10
+  },
+  dateText: {
+    color: colors.text,
+    fontSize: 16
+  },
+  datePlaceholder: {
+    color: "#7f8c9d",
+    fontSize: 16
   },
   label: {
     color: colors.navyMuted,
