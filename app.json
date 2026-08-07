@@ -32,6 +32,9 @@
         "projectId": "8d185201-3530-4726-82c3-ddcd0789bbb6"
       }
     },
-    "owner": "allahgek"
+    "owner": "allahgek",
+    "plugins": [
+      "@react-native-community/datetimepicker"
+    ]
   }
 }
